@@ -41,3 +41,9 @@ test('instructions contain rules', () => {
     assert.ok(instructions.includes(word), word);
   }
 });
+
+test('instructions split separately finishable tasks', () => {
+  assert.match(instructions, /따로 끝낼 수 있는 일은 카드를 나눈다/);
+  assert.match(instructions, /그 일에 대해 말한 마감만/);
+  assert.doesNotMatch(instructions, /모두 모아 한 카드에 넣고/);
+});
