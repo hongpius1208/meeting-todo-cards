@@ -10,7 +10,7 @@
 3. **[프롬프트 복사]** → 평소 쓰는 AI(Claude, ChatGPT 등) 대화창에 붙여넣기 → AI 답 전체를 복사해 **[AI 답 붙여넣기]**에 넣고 **[답 확인하기]**.
 4. 오른쪽 카드를 확인하고 고친 뒤, 맞는 카드에 체크하고 **[승인본 저장]** → **[승인본 .md로 내보내기]**.
 
-공개 링크: (배포 후 추가)
+공개 링크: https://hongpius1208.github.io/meeting-todo-cards/ (저장소: https://github.com/hongpius1208/meeting-todo-cards)
 
 ## 입력
 | 칸 | 필수 | 형식 |
