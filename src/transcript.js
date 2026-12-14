@@ -1,0 +1,88 @@
+// 녹취록 파싱과 이름 가리기
+
+const TIME = String.raw`\d{1,2}:\d{2}(?::\d{2})?`;
+const RE_CLOVA_HEAD = new RegExp(String.raw`^([^:\[]{1,20}?)\s+(${TIME})\s*$`);
+const RE_BRACKET = new RegExp(String.raw`^([^:\[]{1,20}?)\s*\[(${TIME})\]\s*(.+)$`);
+const RE_COLON = /^([^:\d\s][^:]{0,19}):\s*(.+)$/;
+
+export function parseTranscript(text) {
+  const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+  const utterances = [];
+  let current = null;
+  let inClovaBlock = false;
+
+  const start = (n, speaker, time, body) => {
+    current = { n, speaker, time, text: body };
+    utterances.push(current);
+  };
+  const append = (body) => {
+    current.text = current.text ? `${current.text} ${body}` : body;
+  };
+
+  lines.forEach((raw, i) => {
+    const n = i + 1;
+    const line = raw.trim();
+    if (!line) {
+      inClovaBlock = false;
+      return;
+    }
+    let m;
+    if (!inClovaBlock && (m = line.match(RE_CLOVA_HEAD))) {
+      start(n, m[1].trim(), m[2], '');
+      inClovaBlock = true;
+    } else if (!inClovaBlock && (m = line.match(RE_BRACKET))) {
+      start(n, m[1].trim(), m[2], m[3].trim());
+    } else if (!inClovaBlock && (m = line.match(RE_COLON))) {
+      start(n, m[1].trim(), null, m[2].trim());
+    } else if (current) {
+      append(line);
+    } else {
+      start(n, null, null, line);
+    }
+  });
+
+  const speakers = [...new Set(utterances.map((u) => u.speaker).filter(Boolean))];
+  return { utterances, speakers, hasTimes: utterances.some((u) => u.time) };
+}
+
+export function refOf(u) {
+  return u.time ?? `L${u.n}`;
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// names의 항목은 "이름" 또는 "본이름=별명=별명" (같은 사람의 여러 호칭).
+// 같은 사람은 같은 번호를 받고, 별명은 [참석자N 별칭K]로 가린다.
+export function maskNames(text, names) {
+  const groups = names
+    .map((s) => s.split('=').map((n) => n.trim()).filter(Boolean))
+    .filter((g) => g.length)
+    .sort((a, b) => (b.length > 1) - (a.length > 1) || b[0].length - a[0].length);
+  const tagOf = new Map();
+  let n = 0;
+  for (const [main, ...aliases] of groups) {
+    if (tagOf.has(main)) continue;
+    n += 1;
+    tagOf.set(main, `[참석자${n}]`);
+    aliases.filter((a) => !tagOf.has(a)).forEach((a, k) => tagOf.set(a, `[참석자${n} 별칭${k + 1}]`));
+  }
+  const map = {};
+  if (!tagOf.size) return { masked: text, map };
+  const unique = [...tagOf.keys()].sort((a, b) => b.length - a.length);
+  const re = new RegExp(unique.map(escapeRe).join('|'), 'g');
+  const masked = String(text).replace(re, (name) => tagOf.get(name));
+  for (const [name, tag] of tagOf) map[tag] = name;
+  return { masked, map };
+}
+
+export function unmaskDeep(value, map) {
+  const tags = Object.keys(map);
+  if (typeof value === 'string') {
+    return tags.reduce((s, tag) => s.split(tag).join(map[tag]), value);
+  }
+  if (Array.isArray(value)) return value.map((v) => unmaskDeep(v, map));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, unmaskDeep(v, map)]));
+  }
+  return value;
+}

@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseTranscript, refOf, maskNames, unmaskDeep } from '../src/transcript.js';
+
+test('parses clova format', () => {
+  const r = parseTranscript('참석자 1 00:12\n안녕하세요\n\n참석자 2 00:20\n네');
+  assert.equal(r.utterances.length, 2);
+  assert.deepEqual(r.utterances[0], { n: 1, speaker: '참석자 1', time: '00:12', text: '안녕하세요' });
+  assert.deepEqual(r.speakers, ['참석자 1', '참석자 2']);
+  assert.equal(r.hasTimes, true);
+});
+
+test('parses bracket format', () => {
+  const r = parseTranscript('김교수 [01:02:03] SEM 찍어봐');
+  assert.equal(r.utterances[0].time, '01:02:03');
+  assert.equal(r.utterances[0].speaker, '김교수');
+  assert.equal(r.utterances[0].text, 'SEM 찍어봐');
+});
+
+test('parses colon format without times', () => {
+  const r = parseTranscript('지민: 내가 할게\n나: 오케이');
+  assert.equal(r.hasTimes, false);
+  assert.equal(refOf(r.utterances[1]), 'L2');
+  assert.equal(r.utterances[0].speaker, '지민');
+});
+
+test('continuation line joins previous', () => {
+  const r = parseTranscript('지민: 첫 줄\n둘째 줄');
+  assert.equal(r.utterances.length, 1);
+  assert.equal(r.utterances[0].text, '첫 줄 둘째 줄');
+});
+
+test('time-looking line is not a speaker', () => {
+  const r = parseTranscript('12:30: 시작');
+  assert.notEqual(r.utterances[0].speaker, '12');
+  assert.equal(r.utterances[0].speaker, null);
+});
+
+test('masks longer names first', () => {
+  const { masked, map } = maskNames('박지민과 지민', ['지민', '박지민']);
+  const tags = masked.match(/\[참석자\d+\]/g);
+  assert.equal(tags.length, 2);
+  assert.ok(!masked.includes('지민'));
+  assert.equal(map[tags[0]], '박지민');
+  assert.equal(map[tags[1]], '지민');
+});
+
+test('unmaskDeep restores nested', () => {
+  const map = { '[참석자1]': '박지민' };
+  assert.deepEqual(unmaskDeep({ a: ['[참석자1] 할 일'], b: 3 }, map), { a: ['박지민 할 일'], b: 3 });
+});
+
+test('colon line ending with a time stays colon format', () => {
+  const r = parseTranscript('지민: 회의 12:30');
+  assert.equal(r.utterances[0].speaker, '지민');
+  assert.equal(r.utterances[0].text, '회의 12:30');
+});
+
+test('alias group shares one participant number', () => {
+  const { masked, map } = maskNames('박지민: 인트로는 지민이가 해', ['박지민=지민', '도윤']);
+  assert.equal(masked, '[참석자1]: 인트로는 [참석자1 별칭1]이가 해');
+  assert.equal(map['[참석자1]'], '박지민');
+  assert.equal(map['[참석자1 별칭1]'], '지민');
+  assert.equal(unmaskDeep(masked, map), '박지민: 인트로는 지민이가 해');
+});
+
+test('clova speech line ending with a time is not a new speaker', () => {
+  const r = parseTranscript('참석자 1 00:01\n그럼 내일 10:00\n\n참석자 2 00:05\n네');
+  assert.equal(r.utterances.length, 2);
+  assert.equal(r.utterances[0].text, '그럼 내일 10:00');
+  assert.deepEqual(r.speakers, ['참석자 1', '참석자 2']);
+});
+
+test('bracketed time inside clova speech is not a new speaker', () => {
+  const r = parseTranscript('참석자 1 00:01\n그건 [10:00] 이후에 하자\n\n참석자 2 00:05\n네');
+  assert.deepEqual(r.speakers, ['참석자 1', '참석자 2']);
+  assert.equal(r.utterances[0].text, '그건 [10:00] 이후에 하자');
+});

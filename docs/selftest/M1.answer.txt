@@ -1,0 +1,76 @@
+```json
+{
+  "tasks": [
+    {
+      "title": "A 단면 SEM 층 두께 측정·정리",
+      "kind": "새 할 일",
+      "evidence": [
+        { "time": "00:31", "quote": "두께를 다섯 군데 이상 재서 평균이랑 편차 같이 가져와요. 1 h랑 12 h 둘 다." },
+        { "time": "00:40", "quote": "다음 미팅 전까지 정리하겠습니다." },
+        { "time": "02:38", "quote": "아까 A 두께 잴 때 스케일바 확인 꼭 하고. 배율 바뀌면 다 틀어져요." }
+      ],
+      "details": { "what": "층 두께 측정, 평균과 편차 정리", "due": "다음 미팅 전까지", "condition": "해당 없음", "to_whom": "교수님", "specs": "다섯 군데 이상, 1 h와 12 h 둘 다, 스케일바(배율) 확인" },
+      "undecided": [],
+      "hedge": ""
+    },
+    {
+      "title": "TEM 신청서 작성",
+      "kind": "새 할 일",
+      "evidence": [
+        { "time": "01:02", "quote": "두께가 1 h랑 12 h에서 같게 나오면, 그때 TEM 신청서 써요. 다르면 안 써도 되고." }
+      ],
+      "details": { "what": "TEM 신청서", "due": "", "condition": "두께가 1 h와 12 h에서 같게 나오면 (다르면 안 씀)", "to_whom": "", "specs": "해당 없음" },
+      "undecided": ["due", "to_whom"],
+      "hedge": ""
+    },
+    {
+      "title": "Company Q에 헤드 재질 재문의와 시료 크기 문의",
+      "kind": "새 할 일",
+      "evidence": [
+        { "time": "01:19", "quote": "헤드 재질은 아직 답이 없어요." },
+        { "time": "01:26", "quote": "오늘 중으로 한 번 더 물어봐요. 시료 크기 몇 mm까지 되는지도 같이." }
+      ],
+      "details": { "what": "헤드 재질 답장 재촉, 시료 크기 문의", "due": "오늘 중", "condition": "해당 없음", "to_whom": "측정 업체 Q", "specs": "시료 크기 몇 mm까지 되는지" },
+      "undecided": [],
+      "hedge": ""
+    },
+    {
+      "title": "Company Q 견적서 받기",
+      "kind": "새 할 일",
+      "evidence": [
+        { "time": "01:37", "quote": "아 그리고 그 김에 견적서도 받아봐요." },
+        { "time": "01:40", "quote": "견적서요, 네." }
+      ],
+      "details": { "what": "견적서 요청", "due": "", "condition": "헤드 재질·시료 크기 문의할 때 같이 (그 김에)", "to_whom": "측정 업체 Q", "specs": "해당 없음" },
+      "undecided": ["due"],
+      "hedge": ""
+    },
+    {
+      "title": "C 재압착 (다음 주로 미룸)",
+      "kind": "변경",
+      "evidence": [
+        { "time": "01:45", "quote": "C는 추 50 g이랑 100 g으로 다시 눌러보려고 했는데 아직 못 했습니다." },
+        { "time": "01:53", "quote": "C는 다음 주로 미뤄요. A 두께가 먼저예요." },
+        { "time": "02:00", "quote": "그리고 다시 누를 때 온도 꼭 기록하고." },
+        { "time": "02:15", "quote": "승완 씨 C 다시 누를 때 민서 씨가 교정한 온도계 쓰면 되겠네." },
+        { "time": "02:21", "quote": "네 그럼 교정 끝나고 하겠습니다." }
+      ],
+      "details": { "what": "추 50 g, 100 g으로 다시 압착", "due": "다음 주", "condition": "A 두께 정리 먼저, 온도계 교정 끝난 뒤", "to_whom": "해당 없음", "specs": "온도 기록, 교정한 온도계 사용" },
+      "undecided": [],
+      "hedge": ""
+    }
+  ],
+  "conflicts": [
+    {
+      "record": "Experiment A 다음 작업: [대기] 단면 SEM 측정 (CP 가공 시료 12/05 도착, SEM 미측정)",
+      "meeting": { "time": "00:08", "quote": "SEM은 어제 찍었습니다." },
+      "stage_record": "시료 도착",
+      "stage_meeting": "측정 완료",
+      "question": "SEM 측정이 끝났다면 Experiment A 기록의 단계를 '측정 완료'로 바꾸고 측정일을 적을까요? 이미지는 아직 정리 전이므로 '해석 완료'는 아닙니다."
+    }
+  ],
+  "not_mine_but_related": [
+    { "time": "02:09", "quote": "저 핫플레이트 온도계 교정 이번 주 금요일에 끝나요.", "why": "C 재압착 때 교정한 온도계를 쓰기로 해서, 교정이 끝나야 시작할 수 있음" }
+  ]
+}
+```

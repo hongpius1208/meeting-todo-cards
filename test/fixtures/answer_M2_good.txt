@@ -1,0 +1,32 @@
+분석 결과입니다.
+```json
+{
+  "tasks": [
+    {
+      "title": "실험 방법 파트 슬라이드",
+      "kind": "새 할 일",
+      "evidence": [
+        { "time": "L3", "quote": "나는 실험 방법 파트 할게." },
+        { "time": "L10", "quote": "승완아 방법 파트는 슬라이드 다섯 장 안으로 해줘." },
+        { "time": "L16", "quote": "그러니까 17일 밤." }
+      ],
+      "details": { "what": "방법 파트 슬라이드", "due": "17일 밤", "condition": "도윤 템플릿 받은 뒤", "to_whom": "공유 폴더", "specs": "다섯 장 안" },
+      "undecided": [],
+      "hedge": ""
+    },
+    {
+      "title": "교수님께 발표 시간 문의 메일",
+      "kind": "새 할 일",
+      "evidence": [{ "time": "L18", "quote": "승완이가 메일 좀 보내줘." }],
+      "details": { "what": "발표 시간 몇 분인지 문의", "due": "", "condition": "해당 없음", "to_whom": "교수님", "specs": "해당 없음" },
+      "undecided": ["due"],
+      "hedge": ""
+    }
+  ],
+  "conflicts": [],
+  "not_mine_but_related": [
+    { "time": "L9", "quote": "템플릿은 내가 만들어서 내일까지 단톡에 올릴게.", "why": "슬라이드 작성의 선행조건" }
+  ]
+}
+```
+끝.

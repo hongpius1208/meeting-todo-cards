@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미팅 할 일 카드</title>
+<style>
+  :root {
+    --paper: #f3f6f8;
+    --sheet: #ffffff;
+    --ink: #1e2a33;
+    --ink-soft: #5b6b77;
+    --rule: #d5dee5;
+    --pen: #2457a6;
+    --marker: #f7e04b;
+    --danger: #b42318;
+    --warn-bg: #fff4e5;
+    --ok: #1f7a4d;
+    --radius: 6px;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { padding: 28px 32px 8px; max-width: 1280px; margin: 0 auto; }
+  header h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.02em; }
+  header p { margin: 4px 0 0; color: var(--ink-soft); max-width: 62ch; }
+  .privacy { font-size: 0.85rem; color: var(--ink-soft); margin-top: 6px; }
+  main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 24px; padding: 16px 32px 48px; max-width: 1280px; margin: 0 auto; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px 16px 40px; } header { padding: 20px 16px 4px; } }
+  section.step { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
+  section.step > h2 { font-size: 1rem; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
+  section.step > h2 .n { color: var(--pen); font-variant-numeric: tabular-nums; }
+  label { display: block; font-size: 0.88rem; font-weight: 600; margin: 10px 0 4px; }
+  .hint { font-size: 0.82rem; color: var(--ink-soft); font-weight: 400; }
+  textarea, input[type=text], input[type=password], input[type=date], select {
+    width: 100%; font: inherit; font-size: 0.9rem; color: var(--ink);
+    border: 1px solid var(--rule); border-radius: 4px; padding: 7px 9px; background: #fbfcfd;
+  }
+  textarea { min-height: 140px; resize: vertical; line-height: 1.5; }
+  textarea.short { min-height: 80px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  button { font: inherit; font-size: 0.9rem; border-radius: 4px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--ink); background: var(--sheet); color: var(--ink); }
+  button.primary { background: var(--ink); color: #fff; }
+  button.danger { border-color: var(--danger); color: var(--danger); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--rule); margin-bottom: 10px; }
+  .tabs button { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 6px 12px; }
+  .tabs button[aria-selected=true] { border-bottom-color: var(--ink); font-weight: 700; }
+  details summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; margin-top: 10px; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+  .check input { width: auto; }
+  .status { font-size: 0.88rem; margin-top: 8px; }
+  .status.ok { color: var(--ok); }
+  .issues { list-style: none; padding: 0; margin: 8px 0 0; }
+  .issues li { font-size: 0.86rem; padding: 6px 8px; border-left: 3px solid var(--danger); background: #fdf0ef; margin-bottom: 4px; }
+  .issues li.warn { border-left-color: #c47a00; background: var(--warn-bg); }
+  .empty { color: var(--ink-soft); font-size: 0.92rem; padding: 24px 4px; }
+
+  /* 할 일 카드 */
+  .results h2 { font-size: 1.05rem; margin: 18px 0 8px; }
+  .results h2:first-child { margin-top: 0; }
+  .card { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; }
+  .card.approved { border-left: 4px solid var(--ok); }
+  .card-head { display: flex; gap: 10px; align-items: center; }
+  .card-head input.title { font-weight: 700; font-size: 1rem; border-color: transparent; background: none; padding: 4px 6px; }
+  .card-head input.title:hover, .card-head input.title:focus { border-color: var(--rule); background: #fbfcfd; }
+  .badge { font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--ink-soft); color: var(--ink-soft); white-space: nowrap; }
+  .badge.new { border-color: var(--pen); color: var(--pen); }
+  .badge.changed { border-color: #c47a00; color: #8a5600; }
+  .fields { display: grid; grid-template-columns: 6.5em 1fr; gap: 4px 10px; margin: 10px 0 6px; align-items: center; }
+  .fields .k { font-size: 0.84rem; color: var(--ink-soft); }
+  .fields input { padding: 4px 8px; }
+  .fields input.undecided { background: var(--marker); border-color: #d8bf1c; font-weight: 600; }
+  .fields input.undecided::placeholder { color: #5c4d00; opacity: 1; }
+  .fields input.na { color: var(--ink-soft); }
+  .evidence { list-style: none; padding: 0; margin: 6px 0 0; font-size: 0.86rem; }
+  .evidence li { margin: 2px 0; }
+  .evidence .t { color: var(--pen); font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .hedge { font-size: 0.86rem; margin-top: 6px; }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .card-foot button { padding: 4px 10px; font-size: 0.82rem; }
+  .side-list { list-style: none; padding: 0; margin: 0; }
+  .side-list li { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 8px; font-size: 0.9rem; }
+  .side-list .q { font-weight: 700; margin-top: 4px; }
+  .approved-box { background: #eef6f1; border: 1px solid #b9dcc8; border-radius: var(--radius); padding: 12px 16px; font-size: 0.9rem; }
+  .approved-box ul { margin: 6px 0 0; padding-left: 1.2em; }
+  @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .2s; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>미팅 할 일 카드</h1>
+  <p>미팅 녹취록에서 내 할 일만 골라, 마감·조건·수치 같은 세부사항을 칸마다 채워 줍니다. 미팅에서 정하지 않은 칸은 노란색으로 남겨 둡니다.</p>
+  <p class="privacy">이 파일은 내 컴퓨터에서만 돌아갑니다. 녹취록은 내가 고른 AI에만 보내지고, 결과는 이 브라우저에만 저장됩니다. 녹음 전에는 참석자 동의를 받아 주세요.</p>
+</header>
+<main>
+  <div class="inputs">
+    <section class="step" aria-labelledby="s1">
+      <h2 id="s1"><span class="n">1</span> 녹취록 넣기</h2>
+      <label for="example">예시로 해보기 <span class="hint">(내 녹취록이 없어도 됩니다)</span></label>
+      <select id="example"><option value="">직접 입력</option></select>
+      <div class="row">
+        <div><label for="m-title">미팅 이름</label><input id="m-title" type="text" placeholder="예) 12월 둘째 주 랩미팅"></div>
+        <div><label for="m-date">날짜</label><input id="m-date" type="date"></div>
+      </div>
+      <label for="transcript">녹취록 <span class="hint">클로바노트 내보내기, "이름 [00:12] 발언", "이름: 발언" 형식</span></label>
+      <textarea id="transcript" spellcheck="false"></textarea>
+      <input id="file" type="file" accept=".txt,text/plain" aria-label="녹취록 .txt 파일 열기">
+      <label for="me">이 중 나는 누구인가요?</label>
+      <select id="me"><option value="">녹취록을 먼저 넣어 주세요</option></select>
+      <details>
+        <summary>내 실험 기록과 대조하기 (선택)</summary>
+        <label for="records">Status 또는 BRIEF 붙여넣기 <span class="hint">미팅 내용과 기록이 다르면 보류하고 확인 질문을 만듭니다</span></label>
+        <textarea id="records" class="short" spellcheck="false"></textarea>
+      </details>
+      <label class="check"><input id="mask" type="checkbox" checked> 보내기 전에 이름 가리기</label>
+      <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분, 같은 사람의 다른 호칭은 =로 묶기. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
+    </section>
+
+    <section class="step" aria-labelledby="s2">
+      <h2 id="s2"><span class="n">2</span> AI에게 맡기기</h2>
+      <div class="tabs" role="tablist">
+        <button id="tab-copy" role="tab" aria-selected="true">복사 모드</button>
+        <button id="tab-auto" role="tab" aria-selected="false">자동 모드 (API 키)</button>
+      </div>
+      <div id="pane-copy">
+        <p class="hint">① 프롬프트를 복사해 평소 쓰는 AI(Claude, ChatGPT 등)에 붙여넣고 ② AI 답 전체를 아래에 붙여넣으세요.</p>
+        <div class="actions"><button id="copy-prompt" class="primary">프롬프트 복사</button></div>
+        <div id="copy-status" class="status" role="status"></div>
+        <label for="ai-name">사용한 AI</label>
+        <input id="ai-name" type="text" placeholder="예) Claude, ChatGPT" value="">
+        <label for="answer">AI 답 붙여넣기</label>
+        <textarea id="answer" class="short" spellcheck="false"></textarea>
+        <div class="actions"><button id="check-answer" class="primary">답 확인하기</button></div>
+      </div>
+      <div id="pane-auto" hidden>
+        <p class="hint">내 Anthropic API 키로 Claude에 직접 보냅니다. 키는 이 창을 닫으면 지워집니다.</p>
+        <label for="api-key">API 키</label>
+        <input id="api-key" type="password" autocomplete="off">
+        <label class="check"><input id="save-key" type="checkbox"> 이 컴퓨터에 키 저장</label>
+        <div class="actions"><button id="run-auto" class="primary">분석하기</button></div>
+        <div id="auto-status" class="status" role="status"></div>
+      </div>
+      <ul id="errors" class="issues" aria-live="polite"></ul>
+    </section>
+  </div>
+
+  <div class="results" id="results">
+    <p class="empty">녹취록을 넣고 AI 답을 확인하면 여기에 내 할 일 카드가 나옵니다.</p>
+  </div>
+</main>
+<script type="module">
+const INSTRUCTIONS = "# 지시문: 미팅 녹취록에서 \"나\"의 할 일 뽑기\n\n너는 연구실 미팅 녹취록을 읽고, 아래 `## 나`에 적힌 사람에게 떨어진 할 일만 정리한다. 회의 전체 요약은 하지 않는다.\n\n## 규칙\n1. **내 할 일만.** \"나\"에게 지시된 일과 \"나\"가 하겠다고 말한 일만 할 일(`tasks`)로 만든다. 다른 사람의 일은 할 일로 만들지 않는다. 다만 다른 사람의 일이 내 할 일의 선행조건이면 `not_mine_but_related`에 넣는다.\n2. **근거 필수.** 모든 할 일과 충돌에 근거를 붙인다. `time`은 녹취록의 시각(예: 01:26) 또는 줄 번호(예: L12)를 그대로 쓰고, `quote`는 그 발언의 원문 일부를 한 글자도 바꾸지 않고 옮긴다. 근거를 댈 수 없는 내용은 쓰지 않는다.\n3. **세부 칸.** `details`의 다섯 칸(what 무엇을, due 언제까지, condition 조건, to_whom 누구에게, specs 수치·사양)을 채운다.\n   - 미팅에서 말한 값만 쓴다. 수치·단위·날짜·이름은 원문 표기 그대로 쓴다.\n   - 그 할 일에 필요한 칸인데 미팅에서 정하지 않았으면 **빈 문자열 `\"\"`로 두고 그 키를 `undecided`에 넣는다.** 화면에는 \"정해지지 않음\"으로 표시된다. 추측해서 채우지 않는다.\n   - 그 할 일에 필요 없는 칸은 `\"해당 없음\"`으로 쓴다.\n   - 같은 할 일에 대한 세부사항이 미팅 여러 곳에 흩어져 있으면 모두 모아 한 카드에 넣고, 근거도 모두 붙인다.\n4. **바뀐 일.** 미팅에서 기존 일의 일정·조건이 바뀌었으면 `kind: \"변경\"`, 맡았던 일이 다른 사람에게 넘어가거나 없어졌으면 `kind: \"취소\"`, 그 밖에는 `kind: \"새 할 일\"`로 쓴다. 이미 끝난 일은 할 일로 만들지 않는다.\n5. **유보 표현 유지.** \"아마, 거의, 가능성, ~것 같다\" 같은 유보 표현을 단정으로 바꾸지 않는다. 할 일의 근거 발언에 유보 표현이 있으면 `hedge`에 그대로 옮긴다. 없으면 `\"\"`.\n6. **기록과 대조** (`## 내 실험 기록`이 있을 때만). 실험 관련 발언의 진행 단계를 `계획 / 시료 준비 / 시료 도착 / 측정 완료 / 해석 완료` 중 하나로 본다. 기록의 단계와 미팅의 단계가 다르거나 내용이 서로 다르면, **어느 쪽도 고르지 말고** `conflicts`에 넣어 보류하고, 무엇을 확인해야 하는지 질문을 만든다. 시료가 도착한 것과 측정이 끝난 것, 측정이 끝난 것과 해석이 끝난 것은 서로 다른 단계다.\n\n## 출력 형식\n아래 JSON 하나만 ```json 코드 블록으로 출력한다. 설명 문장은 쓰지 않는다. 아래의 `...`는 형식 예시이므로 실제 내용으로 바꾼다.\n\n```json\n{\n  \"tasks\": [\n    {\n      \"title\": \"...\",\n      \"kind\": \"새 할 일\",\n      \"evidence\": [{ \"time\": \"...\", \"quote\": \"...\" }],\n      \"details\": { \"what\": \"...\", \"due\": \"...\", \"condition\": \"...\", \"to_whom\": \"...\", \"specs\": \"...\" },\n      \"undecided\": [],\n      \"hedge\": \"\"\n    }\n  ],\n  \"conflicts\": [\n    {\n      \"record\": \"...\",\n      \"meeting\": { \"time\": \"...\", \"quote\": \"...\" },\n      \"stage_record\": \"...\",\n      \"stage_meeting\": \"...\",\n      \"question\": \"...\"\n    }\n  ],\n  \"not_mine_but_related\": [\n    { \"time\": \"...\", \"quote\": \"...\", \"why\": \"...\" }\n  ]\n}\n```\n해당하는 것이 없으면 빈 배열 `[]`로 둔다.\n";
+const EXAMPLES = [{"id":"M1","label":"예시 1: 교수님 랩미팅 (실험 기록 포함)","transcript":"참석자 1 00:03\n자 시작하죠. 승완 씨부터 해볼까요.\n\n참석자 2 00:08\n네. Experiment A는 지난주에 CP 단면 가공 맡긴 거 돌아왔고요, SEM은 어제 찍었습니다.\n\n참석자 1 00:19\n오 찍었어요? 사진은 봤어요?\n\n참석자 2 00:23\n아직 정리는 못 했고 대충만 봤는데, 층이 보이긴 해요.\n\n참석자 1 00:31\n그럼 두께를 다섯 군데 이상 재서 평균이랑 편차 같이 가져와요. 1 h랑 12 h 둘 다.\n\n참석자 2 00:40\n네, 다음 미팅 전까지 정리하겠습니다.\n\n참석자 1 00:46\nXRD는 지난번 그대로고. 화합물 P는 아마 맞을 거야. 그래도 단정은 하지 말고.\n\n참석자 2 00:55\n네, 가능성으로 적어두겠습니다.\n\n참석자 1 01:02\n두께가 1 h랑 12 h에서 같게 나오면, 그때 TEM 신청서 써요. 다르면 안 써도 되고.\n\n참석자 2 01:12\n네 알겠습니다.\n\n참석자 1 01:15\nB는 어떻게 됐어요? 업체는 Q로 했지?\n\n참석자 2 01:19\n네 Q로 정했고요. 헤드 재질은 아직 답이 없어요.\n\n참석자 1 01:26\n그거 오래 걸리네. 오늘 중으로 한 번 더 물어봐요. 시료 크기 몇 mm까지 되는지도 같이.\n\n참석자 2 01:35\n네.\n\n참석자 1 01:37\n아 그리고 그 김에 견적서도 받아봐요.\n\n참석자 2 01:40\n견적서요, 네.\n\n참석자 1 01:43\nC는요?\n\n참석자 2 01:45\nC는 추 50 g이랑 100 g으로 다시 눌러보려고 했는데 아직 못 했습니다.\n\n참석자 1 01:53\nC는 다음 주로 미뤄요. A 두께가 먼저예요.\n\n참석자 2 01:58\n네.\n\n참석자 1 02:00\n그리고 다시 누를 때 온도 꼭 기록하고. 지난번에 온도 안 적었잖아.\n\n참석자 2 02:06\n네 이번엔 적겠습니다.\n\n참석자 3 02:09\n교수님, 저 핫플레이트 온도계 교정 이번 주 금요일에 끝나요.\n\n참석자 1 02:15\n그래요? 그럼 승완 씨 C 다시 누를 때 민서 씨가 교정한 온도계 쓰면 되겠네.\n\n참석자 2 02:21\n네 그럼 교정 끝나고 하겠습니다.\n\n참석자 1 02:24\n민서 씨는 오븐 온도 로그 지난달 거까지 정리해서 공유 폴더에 올려줘요.\n\n참석자 3 02:30\n네.\n\n참석자 1 02:32\n그리고 다음 랩미팅 발표는 민서 씨가 해요.\n\n참석자 3 02:36\n네 준비하겠습니다.\n\n참석자 1 02:38\n승완 씨, 아까 A 두께 잴 때 스케일바 확인 꼭 하고. 배율 바뀌면 다 틀어져요.\n\n참석자 2 02:45\n네, 확인하겠습니다.\n\n참석자 1 02:47\n오늘은 여기까지 합시다.\n","me":"참석자 2","records":"# Experiment A — 계면 반응 분석 (예제, 가상 데이터)\n\n## Status\n- 날짜: 2026/12/08\n- 최근 결과: XRD에서 화합물 P 계산 reflection 10개 중 8개 관찰. 1 h에 화합물 P가 거의 형성된 것으로 보임(가능성)\n- 결정사항: 비교 기판은 추가하지 않음\n- 다음 작업: [대기] 단면 SEM 측정 (CP 가공 시료 12/05 도착, SEM 미측정)\n- 미확인 해석: 반응이 스스로 멈춘다는 가설은 미검증\n- 의존 관계: 없음\n\n# Experiment B — 외부 측정 의뢰 (예제, 가상 데이터)\n\n## Status\n- 날짜: 2026/12/08\n- 최근 결과: 측정 업체에서 장비 조건 답장 받음. 헤드 재질은 업체 확인 중\n- 결정사항: 측정 업체는 Company Q로 정함\n- 다음 작업: [대기] 헤드 재질 답장 받은 뒤 측정 날짜 확정\n- 미확인 해석: 헤드 재질에 따라 시료가 헤드와 반응할 수 있음(가능성)\n- 의존 관계: Experiment A 단면 결과에 따라 측정할 시료 수를 정할 수 있음\n\n# Experiment C — 시제품 압착 시험 (예제, 가상 데이터)\n\n## Status\n- 날짜: 2026/12/08\n- 최근 결과: 추 200 g으로 눌렀을 때 패턴이 퍼짐. 온도는 기록 안 함\n- 결정사항: 압력은 접촉 면적 기준으로 계산\n- 다음 작업: 추 무게를 50 g, 100 g으로 낮춰 다시 압착\n- 미확인 해석:\n- 의존 관계: Experiment B와 압력 범위를 맞출지 미정\n","names":["승완","민서"]},{"id":"M2","label":"예시 2: 동기 미팅 (시각 없음)","transcript":"박지민: 자 그럼 역할부터 나누자. 세미나 논문 리뷰 발표 18일이지?\n도윤: 응 18일 목요일 오후.\n승완: 나는 실험 방법 파트 할게.\n박지민: 좋아. 그럼 결과는 도윤이, 결론은 내가.\n도윤: 인트로는? 승완이 같이 하면 되나?\n승완: 어 내가 인트로도 할게.\n박지민: 아 잠깐, 인트로는 그냥 내가 할게. 결론이랑 이어지니까.\n승완: 그래 그럼 인트로는 지민이가.\n도윤: 템플릿은 내가 만들어서 내일까지 단톡에 올릴게.\n박지민: 승완아 방법 파트는 슬라이드 다섯 장 안으로 해줘.\n승완: 오케이.\n도윤: 그리고 Figure 2 원본 그대로 쓰면 너무 작아서 안 보여. 그거 다시 그려야 할 듯.\n박지민: 그건 방법 파트니까 승완이가 해줘.\n승완: 알겠어, 다시 그릴게.\n도윤: 각자 언제까지 할까?\n박지민: 목요일 전날 밤까지 공유 폴더에 올리자. 그러니까 17일 밤.\n승완: 그리고 발표 시간 몇 분인지 교수님께 물어봐야 하지 않아?\n박지민: 아 맞다. 승완이가 메일 좀 보내줘.\n승완: 응 보낼게.\n도윤: 아 그리고 스핀코터 사진도 하나 있으면 좋겠다. 방법 설명할 때.\n박지민: 승완이 실험실 자주 가니까 찍어와. 누가 쓰고 있으면 말고.\n승완: 오케이 비어 있을 때 찍을게.\n도윤: 리허설은 언제 해?\n박지민: 그건 나중에 정하자.\n","me":"승완","records":"","names":["박지민=지민","도윤","승완"]},{"id":"M3a","label":"테스트 A: 랩미팅 (테스트 전용)","transcript":"참석자 1 00:02\n자 필름 쪽부터 봅시다. 하은 씨, 시료는 어떻게 됐어요?\n\n참석자 2 00:07\n아 그거 제가 어제 다 만들어 놨어요. 여섯 개요.\n\n참석자 1 00:12\n그럼 기다릴 거 없네. 서준 씨, 두께 측정 바로 들어가요.\n\n참석자 3 00:17\n네. DEKTAK 예약할게요.\n\n참석자 1 00:20\n이번 주 금요일 안에 잡아요. 여섯 개면 두 시간이면 되죠?\n\n참석자 3 00:26\n네 두 시간으로 잡겠습니다.\n\n참석자 1 00:29\n두께는 아마 200 nm 정도 나올 거예요. 확실하진 않고.\n\n참석자 2 00:34\n교수님, 접촉각도 같이 재야 하나요?\n\n참석자 1 00:38\n접촉각은 이번엔 빼요. 서준 씨 그건 안 해도 돼요.\n\n참석자 3 00:42\n네 접촉각은 빼겠습니다.\n\n참석자 1 00:45\n대신 측정 전에 플라즈마 처리를 먼저 해야 하는데, 서준 씨 그 장비 교육 받았어요?\n\n참석자 3 00:51\n아직 안 받았습니다.\n\n참석자 1 00:53\n그럼 교육부터 신청해요. 하은 씨가 해줄 수 있죠?\n\n참석자 2 00:57\n네 제가 해줄게요. 시간은 나중에 맞춰요.\n\n참석자 1 01:01\n두께 나오면 시료별로 세 군데씩 잰 거 표로 정리해서 다음 미팅 때 보여줘요.\n\n참석자 3 01:08\n네 표로 정리하겠습니다.\n\n참석자 1 01:11\n하은 씨는 논문 초안 2장 고친 거 이번 주에 보내주고.\n\n참석자 2 01:15\n네.\n\n참석자 1 01:16\n나는 학회 등록 내가 할게요.\n\n참석자 3 01:19\n교수님, 그리고 아세톤 다 떨어졌던데요.\n\n참석자 1 01:22\n아 그래요? 서준 씨가 주문 좀 해줘요. 큰 거로 두 병.\n\n참석자 3 01:27\n네 주문하겠습니다.\n\n참석자 1 01:29\n오늘은 이 정도로 하죠.\n","me":"참석자 3","records":"# 필름 두께 실험 (예제, 가상 데이터)\n\n## Status\n- 날짜: 2026/12/10\n- 최근 결과: 스핀코팅 조건 3가지 정함\n- 다음 작업: [대기] DEKTAK 두께 측정 예약 (시료 준비 중)\n- 다음 작업: [대기] 접촉각 측정 (시료 준비 후)\n- 의존 관계: 시료 준비는 하은 담당\n","names":["하은","서준"]},{"id":"M3b","label":"테스트 B: 동기 미팅 (테스트 전용)","transcript":"유진: XRD 얘기부터 하자. 승완아 시료 어떻게 됐어?\n승완: 어제 다 나왔어. 네 개.\n유진: 오 그럼 기다릴 필요 없네. 바로 예약 잡아.\n승완: 응 내가 XRD 예약할게.\n태호: 목요일 오후가 비어 있더라. 그때로 해.\n승완: 그래 목요일 오후로 할게.\n유진: 각도는 2θ 10도에서 80도까지로 하자.\n태호: 피크는 아마 30도 근처에 나올 것 같아. 확실하진 않지만.\n승완: SEM도 같이 찍어야 하나?\n유진: SEM은 이번엔 빼자. 다음 학기에 하자.\n승완: 오케이 SEM은 뺄게.\n태호: 근데 XRD 쓰려면 공동기기원 교육 이수 확인 받아야 하지 않아?\n승완: 아 나 이수했는지 기억이 안 나.\n유진: 그럼 승완이가 공동기기원에 메일로 확인해봐.\n승완: 응 확인해볼게.\n태호: 결과 나오면 그래프는 같은 축 범위로 그려서 단톡에 올려줘.\n승완: 알겠어, 같은 축으로 그릴게.\n유진: 태호는 지난번 Raman 데이터 정리해서 공유해줘.\n태호: 응.\n유진: 나는 다음 주 발표 자료 만들게.\n승완: 아 그리고 시료 홀더가 하나뿐이라 부족해.\n유진: 옆 연구실 조교님한테 하나 빌려와. 승완이가.\n승완: 응 빌려올게.\n유진: 그럼 오늘은 끝.\n","me":"승완","records":"# 분말 XRD 실험 (예제, 가상 데이터)\n\n## Status\n- 날짜: 2026/12/10\n- 최근 결과: 합성 조건 2가지 비교 중\n- 다음 작업: [대기] XRD 예약 (시료 합성 중)\n- 다음 작업: [대기] SEM 측정 (시료 합성 후)\n- 의존 관계: 없음\n","names":["유진","태호","승완"]}];
+// ---- transcript.js ----
+// 녹취록 파싱과 이름 가리기
+
+const TIME = String.raw`\d{1,2}:\d{2}(?::\d{2})?`;
+const RE_CLOVA_HEAD = new RegExp(String.raw`^([^:\[]{1,20}?)\s+(${TIME})\s*$`);
+const RE_BRACKET = new RegExp(String.raw`^([^:\[]{1,20}?)\s*\[(${TIME})\]\s*(.+)$`);
+const RE_COLON = /^([^:\d\s][^:]{0,19}):\s*(.+)$/;
+
+function parseTranscript(text) {
+  const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+  const utterances = [];
+  let current = null;
+  let inClovaBlock = false;
+
+  const start = (n, speaker, time, body) => {
+    current = { n, speaker, time, text: body };
+    utterances.push(current);
+  };
+  const append = (body) => {
+    current.text = current.text ? `${current.text} ${body}` : body;
+  };
+
+  lines.forEach((raw, i) => {
+    const n = i + 1;
+    const line = raw.trim();
+    if (!line) {
+      inClovaBlock = false;
+      return;
+    }
+    let m;
+    if (!inClovaBlock && (m = line.match(RE_CLOVA_HEAD))) {
+      start(n, m[1].trim(), m[2], '');
+      inClovaBlock = true;
+    } else if (!inClovaBlock && (m = line.match(RE_BRACKET))) {
+      start(n, m[1].trim(), m[2], m[3].trim());
+    } else if (!inClovaBlock && (m = line.match(RE_COLON))) {
+      start(n, m[1].trim(), null, m[2].trim());
+    } else if (current) {
+      append(line);
+    } else {
+      start(n, null, null, line);
+    }
+  });
+
+  const speakers = [...new Set(utterances.map((u) => u.speaker).filter(Boolean))];
+  return { utterances, speakers, hasTimes: utterances.some((u) => u.time) };
+}
+
+function refOf(u) {
+  return u.time ?? `L${u.n}`;
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// names의 항목은 "이름" 또는 "본이름=별명=별명" (같은 사람의 여러 호칭).
+// 같은 사람은 같은 번호를 받고, 별명은 [참석자N 별칭K]로 가린다.
+function maskNames(text, names) {
+  const groups = names
+    .map((s) => s.split('=').map((n) => n.trim()).filter(Boolean))
+    .filter((g) => g.length)
+    .sort((a, b) => (b.length > 1) - (a.length > 1) || b[0].length - a[0].length);
+  const tagOf = new Map();
+  let n = 0;
+  for (const [main, ...aliases] of groups) {
+    if (tagOf.has(main)) continue;
+    n += 1;
+    tagOf.set(main, `[참석자${n}]`);
+    aliases.filter((a) => !tagOf.has(a)).forEach((a, k) => tagOf.set(a, `[참석자${n} 별칭${k + 1}]`));
+  }
+  const map = {};
+  if (!tagOf.size) return { masked: text, map };
+  const unique = [...tagOf.keys()].sort((a, b) => b.length - a.length);
+  const re = new RegExp(unique.map(escapeRe).join('|'), 'g');
+  const masked = String(text).replace(re, (name) => tagOf.get(name));
+  for (const [name, tag] of tagOf) map[tag] = name;
+  return { masked, map };
+}
+
+function unmaskDeep(value, map) {
+  const tags = Object.keys(map);
+  if (typeof value === 'string') {
+    return tags.reduce((s, tag) => s.split(tag).join(map[tag]), value);
+  }
+  if (Array.isArray(value)) return value.map((v) => unmaskDeep(v, map));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, unmaskDeep(v, map)]));
+  }
+  return value;
+}
+
+// ---- prompt.js ----
+// AI에 보낼 프롬프트 조립
+
+function withLineRefs(transcriptText) {
+  return String(transcriptText)
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line, i) => (line.trim() ? `L${i + 1} ${line}` : line))
+    .join('\n');
+}
+
+function buildPrompt({ instructions, transcriptText, me, records = '' }) {
+  const hasTimes = parseTranscript(transcriptText).hasTimes;
+  const transcript = hasTimes ? transcriptText.trim() : withLineRefs(transcriptText).trim();
+  const sections = [
+    instructions.trim(),
+    `## 나\n${me}`,
+    `## 녹취록\n${transcript}`,
+  ];
+  if (records && records.trim()) sections.push(`## 내 실험 기록\n${records.trim()}`);
+  sections.push('## 출력\n위 규칙대로 JSON 하나만 ```json 코드 블록으로 출력하세요.');
+  return sections.join('\n\n');
+}
+
+// ---- checker.js ----
+// AI 답 파싱과 검사 (결정적 규칙만, AI 판단 없음)
+
+const DETAIL_KEYS = ['what', 'due', 'condition', 'to_whom', 'specs'];
+const DETAIL_LABELS = { what: '무엇을', due: '언제까지', condition: '조건', to_whom: '누구에게', specs: '수치·사양' };
+const KINDS = ['새 할 일', '변경', '취소'];
+const STAGES = ['계획', '시료 준비', '시료 도착', '측정 완료', '해석 완료'];
+const NOT_APPLICABLE = '해당 없음';
+
+const VALUE_TOKEN = /\d+(?:[.,:]\d+)?|[월화수목금토일]요일|오늘|내일|모레|이번\s?주|다음\s?주|주말/g;
+
+const norm = (s) => String(s ?? '').replace(/[\s"'“”‘’]+/g, ' ').trim();
+const isStr = (v) => typeof v === 'string';
+
+function parseAnswer(raw) {
+  const text = String(raw ?? '');
+  const fenced = text.match(/```(?:json)?\s*\n([\s\S]*?)```/);
+  let body = fenced ? fenced[1] : null;
+  if (!body) {
+    const a = text.indexOf('{');
+    const b = text.lastIndexOf('}');
+    body = a >= 0 && b > a ? text.slice(a, b + 1) : '';
+  }
+  try {
+    const data = JSON.parse(body);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('not an object');
+    return { ok: true, data };
+  } catch (e) {
+    return {
+      ok: false,
+      errors: [{ code: 'JSON_PARSE', message: `AI 답에서 JSON을 읽지 못했어요. 답 전체를 다시 복사해 붙여넣어 주세요. (${e.message})` }],
+    };
+  }
+}
+
+function eachString(value, fn) {
+  if (isStr(value)) fn(value);
+  else if (Array.isArray(value)) value.forEach((v) => eachString(v, fn));
+  else if (value && typeof value === 'object') Object.values(value).forEach((v) => eachString(v, fn));
+}
+
+function checkAnswer(data, parsed, me) {
+  const errors = [];
+  const warnings = [];
+  const err = (code, message, where = {}) => errors.push({ code, ...where, message });
+  const warn = (code, message, where = {}) => warnings.push({ code, ...where, message });
+
+  const utterances = parsed.utterances;
+  const byRef = new Map(); // 같은 시각에 발언이 여럿일 수 있다
+  utterances.forEach((u, i) => byRef.set(refOf(u), [...(byRef.get(refOf(u)) ?? []), i]));
+  const fullText = norm(utterances.map((u) => u.text).join(' '));
+
+  // 인용이 다음 발언까지 이어지는 것은 허용한다
+  const quotedAt = (i, quote) => norm(`${utterances[i].text} ${utterances[i + 1]?.text ?? ''}`).includes(norm(quote));
+
+  const checkEvidence = (ev, where, label) => {
+    if (!ev || !isStr(ev.time) || !isStr(ev.quote)) {
+      err('MISSING_FIELD', `${label}: 근거(time, quote)가 빠졌어요.`, where);
+      return;
+    }
+    if (!byRef.has(ev.time)) warn('REF_NOT_FOUND', `${label}: 근거 시각 "${ev.time}"이 녹취록에 없어요.`, where);
+    if (!fullText.includes(norm(ev.quote))) warn('QUOTE_NOT_FOUND', `${label}: 인용 "${ev.quote}"을 녹취록에서 찾을 수 없어요. AI가 지어낸 문장일 수 있어요.`, where);
+    else if (byRef.has(ev.time) && !byRef.get(ev.time).some((i) => quotedAt(i, ev.quote))) warn('QUOTE_WRONG_PLACE', `${label}: 인용 "${ev.quote}"은 녹취록에 있지만 ${ev.time} 발언이 아니에요. 근거 위치를 확인하세요.`, where);
+  };
+
+  const isMine = (ev) => {
+    const at = byRef.get(ev.time);
+    if (!at) return true; // 시각 오류는 REF_NOT_FOUND로 따로 알림
+    return at.some((i) => {
+      const u = utterances[i];
+      return u.speaker === me || u.text.includes(me) || utterances[i + 1]?.speaker === me;
+    });
+  };
+
+  if (!Array.isArray(data.tasks)) err('MISSING_FIELD', '"tasks" 목록이 없어요.');
+  const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+
+  tasks.forEach((t, ti) => {
+    const where = { task: ti };
+    const label = `할 일 ${ti + 1}${isStr(t?.title) && t.title ? ` "${t.title}"` : ''}`;
+    if (!t || !isStr(t.title) || !t.title.trim()) err('MISSING_FIELD', `${label}: 제목이 없어요.`, where);
+    if (!KINDS.includes(t?.kind)) err('BAD_KIND', `${label}: 종류 "${t?.kind}"는 ${KINDS.join(' / ')} 중 하나여야 해요.`, where);
+    const evidence = Array.isArray(t?.evidence) ? t.evidence : [];
+    if (!evidence.length) err('MISSING_FIELD', `${label}: 근거가 하나도 없어요.`, where);
+    evidence.forEach((ev) => checkEvidence(ev, where, label));
+    const valid = evidence.filter((ev) => ev && isStr(ev.time) && isStr(ev.quote));
+    if (valid.length && !valid.some(isMine)) warn('NOT_MINE', `${label}: 근거 발언이 "${me}"에게 한 말인지 확실하지 않아요. 내 할 일이 맞는지 확인하세요.`, where);
+
+    const details = t?.details && typeof t.details === 'object' ? t.details : null;
+    const undecided = Array.isArray(t?.undecided) ? t.undecided : null;
+    if (!undecided) err('MISSING_FIELD', `${label}: "undecided" 목록이 없어요.`, where);
+    if (!details) {
+      err('MISSING_FIELD', `${label}: 세부 칸(details)이 없어요.`, where);
+      return;
+    }
+    const quotes = valid.map((ev) => ev.quote).join(' ');
+    for (const key of DETAIL_KEYS) {
+      const v = details[key];
+      if (!isStr(v)) {
+        err('MISSING_FIELD', `${label}: 세부 칸 "${DETAIL_LABELS[key]}"이 빠졌어요.`, where);
+        continue;
+      }
+      const inUndecided = undecided?.includes(key);
+      if (v.trim() === '' && undecided && !inUndecided) warn('EMPTY_NOT_UNDECIDED', `${label}: "${DETAIL_LABELS[key]}"이 비어 있는데 정해지지 않음 목록에 없어요.`, where);
+      if (v.trim() !== '' && v !== NOT_APPLICABLE && inUndecided) warn('UNDECIDED_HAS_VALUE', `${label}: "${DETAIL_LABELS[key]}"이 정해지지 않음인데 값 "${v}"가 있어요.`, where);
+      if (v === NOT_APPLICABLE) continue;
+      for (const token of v.match(VALUE_TOKEN) ?? []) {
+        if (!norm(quotes).includes(norm(token))) {
+          warn('UNGROUNDED_VALUE', `${label}: "${DETAIL_LABELS[key]}"의 "${token}"이 근거 인용에 없어요. 미팅에서 정해진 값인지 확인하세요.`, where);
+        }
+      }
+    }
+  });
+
+  const seenTitle = new Map();
+  const seenEvidence = new Map();
+  tasks.forEach((t, ti) => {
+    const title = norm(t?.title);
+    const first = t?.evidence?.[0];
+    const evKey = first ? `${first.time}|${norm(first.quote)}` : null;
+    if (title && seenTitle.has(title)) warn('DUPLICATE', `할 일 ${ti + 1}: 할 일 ${seenTitle.get(title) + 1}과 제목이 같아요.`, { task: ti });
+    else if (evKey && seenEvidence.has(evKey)) warn('DUPLICATE', `할 일 ${ti + 1}: 할 일 ${seenEvidence.get(evKey) + 1}과 근거가 같아요.`, { task: ti });
+    if (title && !seenTitle.has(title)) seenTitle.set(title, ti);
+    if (evKey && !seenEvidence.has(evKey)) seenEvidence.set(evKey, ti);
+  });
+
+  const conflicts = Array.isArray(data.conflicts) ? data.conflicts : [];
+  conflicts.forEach((c, ci) => {
+    const where = { conflict: ci };
+    const label = `충돌 ${ci + 1}`;
+    if (!isStr(c?.record) || !isStr(c?.question)) err('MISSING_FIELD', `${label}: 기록 내용이나 확인 질문이 빠졌어요.`, where);
+    checkEvidence(c?.meeting, where, label);
+    for (const key of ['stage_record', 'stage_meeting']) {
+      if (!STAGES.includes(c?.[key])) err('BAD_STAGE', `${label}: 단계 "${c?.[key]}"는 ${STAGES.join(' / ')} 중 하나여야 해요.`, where);
+    }
+  });
+
+  const related = Array.isArray(data.not_mine_but_related) ? data.not_mine_but_related : [];
+  related.forEach((r, ri) => checkEvidence(r, { related: ri }, `선행조건 ${ri + 1}`));
+
+  eachString(data, (s) => {
+    const v = s.trim();
+    if (v === '...' || v.startsWith('예:') || v.includes('녹취록 원문 그대로')) {
+      err('PLACEHOLDER', `형식 예시 값 "${v}"이 그대로 남아 있어요. AI 답이 형식만 따라 한 것일 수 있어요.`);
+    }
+  });
+
+  return { errors, warnings };
+}
+
+// ---- store.js ----
+// 생성본과 승인본을 따로 저장하고, 비교하고, 승인본을 .md로 내보낸다.
+
+function meetingKey(title, date) {
+  return `mt:${String(title).trim()}|${date}`;
+}
+
+function createStore(backend) {
+  const read = (key) => {
+    const raw = backend.getItem(key);
+    return raw ? JSON.parse(raw) : { generated: null, approved: null };
+  };
+  const write = (key, rec) => backend.setItem(key, JSON.stringify(rec));
+  const now = () => new Date().toISOString();
+
+  return {
+    load: read,
+    saveGenerated(key, data, ai) {
+      const rec = read(key);
+      rec.generated = { data, at: now(), ai };
+      write(key, rec);
+    },
+    approve(key, tasks) {
+      const rec = read(key);
+      rec.approved = { tasks, at: now() };
+      write(key, rec);
+    },
+    clear(key) {
+      backend.removeItem(key);
+    },
+  };
+}
+
+const sameTask = (a, b) =>
+  JSON.stringify(a.details) === JSON.stringify(b.details) &&
+  JSON.stringify([...(a.undecided ?? [])].sort()) === JSON.stringify([...(b.undecided ?? [])].sort());
+
+const evidenceKey = (t) => {
+  const ev = t.evidence?.[0];
+  return ev ? `${ev.time}|${norm(ev.quote)}` : null;
+};
+
+// 제목으로 먼저 짝짓고, 남은 카드는 첫 근거가 같으면 제목만 바뀐 같은 카드로 본다.
+// 한 발언에서 할 일이 여럿 나온 경우에는 어느 카드인지 알 수 없으므로 짝짓지 않는다.
+function diffTasks(approvedTasks, generatedTasks) {
+  const before = new Map(approvedTasks.map((t) => [norm(t.title), t]));
+  const after = new Map(generatedTasks.map((t) => [norm(t.title), t]));
+  const unmatched = [...before].filter(([k]) => !after.has(k)).map(([, t]) => t);
+  const once = (tasks, key) => tasks.filter((t) => evidenceKey(t) === key).length === 1;
+  const added = [];
+  const changed = [];
+  for (const [k, t] of after) {
+    if (!before.has(k)) {
+      const key = evidenceKey(t);
+      const i = key && once(approvedTasks, key) && once(generatedTasks, key) ? unmatched.findIndex((b) => evidenceKey(b) === key) : -1;
+      if (i < 0) added.push(t);
+      else changed.push({ before: unmatched.splice(i, 1)[0], after: t });
+    } else if (!sameTask(before.get(k), t)) changed.push({ before: before.get(k), after: t });
+  }
+  return { added, removed: unmatched, changed };
+}
+
+function toMarkdown(record, { title, date }) {
+  const lines = [`# ${title} (${date}) 내 할 일`, ''];
+  if (record.generated) lines.push(`- 생성: ${record.generated.at} (${record.generated.ai})`);
+  if (!record.approved) {
+    lines.push('', '승인본이 없어요. 카드를 확인하고 [승인본 저장]을 먼저 눌러 주세요.');
+    return lines.join('\n') + '\n';
+  }
+  lines.push(`- 승인: ${record.approved.at}`, '');
+  for (const t of record.approved.tasks) {
+    lines.push(`- [ ] ${t.title}${t.kind && t.kind !== '새 할 일' ? ` (${t.kind})` : ''}`);
+    for (const key of DETAIL_KEYS) {
+      const v = t.details?.[key] ?? '';
+      lines.push(`  - ${DETAIL_LABELS[key]}: ${v.trim() ? v : '정해지지 않음'}`);
+    }
+    if (t.hedge) lines.push(`  - 유보 표현: ${t.hedge}`);
+    for (const ev of t.evidence ?? []) lines.push(`  - 근거 [${ev.time}] "${ev.quote}"`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+// ---- api.js ----
+// 자동 모드: 사용자 본인 키로 브라우저에서 Anthropic API를 직접 호출한다.
+// 외부 라이브러리를 쓰지 않는 단일 HTML 파일이라 SDK 대신 fetch를 쓴다.
+
+const DEFAULT_MODEL = 'claude-opus-5-5';
+const KEY_STORAGE = 'mt:apiKey';
+
+const STATUS_HINT = {
+  400: '요청 형식이 잘못됐어요. 녹취록이 너무 길지 않은지 확인해 주세요.',
+  401: 'API 키가 맞지 않아요. 키를 다시 확인해 주세요.',
+  403: '이 키로는 이 모델을 쓸 수 없어요.',
+  429: '요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.',
+  529: 'Claude 서버가 바빠요. 잠시 뒤 다시 시도해 주세요.',
+};
+
+async function callClaude({ apiKey, model = DEFAULT_MODEL, prompt, fetchImpl = fetch }) {
+  if (!apiKey || !apiKey.trim()) throw new Error('API 키를 넣어 주세요.');
+  let res;
+  try {
+    res = await fetchImpl('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': apiKey.trim(),
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+        'anthropic-beta': 'server-side-fallback-2026-07-01',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 16000,
+        output_config: { effort: 'medium' },
+        fallbacks: 'default',
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+  } catch (e) {
+    throw new Error(`Claude에 연결하지 못했어요. 인터넷 연결을 확인해 주세요. (${e.message})`);
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const hint = STATUS_HINT[res.status] ?? '알 수 없는 오류예요.';
+    throw new Error(`${hint} (상태 코드 ${res.status}: ${body?.error?.message ?? ''})`);
+  }
+  if (body.stop_reason === 'refusal') throw new Error('Claude가 이 요청을 거절했어요. 녹취록 내용을 확인하거나 복사 모드를 써 주세요.');
+  const text = (body.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+  if (body.stop_reason === 'max_tokens') throw new Error('답이 길어서 중간에 잘렸어요. 녹취록을 나눠서 넣어 주세요.');
+  return text;
+}
+
+// 화면 연결 (브라우저 전용, ui.js의 init에서 호출)
+function initAuto({ makePrompt, handleAnswer }) {
+  const keyInput = document.getElementById('api-key');
+  const save = document.getElementById('save-key');
+  const status = document.getElementById('auto-status');
+  const saved = localStorage.getItem(KEY_STORAGE);
+  if (saved) {
+    keyInput.value = saved;
+    save.checked = true;
+  }
+  save.addEventListener('change', () => {
+    if (save.checked && keyInput.value.trim()) localStorage.setItem(KEY_STORAGE, keyInput.value.trim());
+    if (!save.checked) localStorage.removeItem(KEY_STORAGE);
+  });
+  document.getElementById('run-auto').addEventListener('click', async (e) => {
+    const button = e.currentTarget;
+    status.className = 'status';
+    try {
+      const prompt = makePrompt();
+      if (save.checked) localStorage.setItem(KEY_STORAGE, keyInput.value.trim());
+      button.disabled = true;
+      status.textContent = 'Claude가 녹취록을 읽고 있어요. 1~2분 걸릴 수 있어요.';
+      const answer = await callClaude({ apiKey: keyInput.value, prompt });
+      status.className = 'status ok';
+      status.textContent = '분석이 끝났어요. 오른쪽 카드를 확인하세요.';
+      handleAnswer(answer, `Claude (${DEFAULT_MODEL}, 자동 모드)`);
+    } catch (err) {
+      status.textContent = err.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+// ---- ui.js ----
+// 화면 연결 (브라우저 전용). 빌드 결과에서 INSTRUCTIONS, EXAMPLES와 다른 모듈 함수는 전역이다.
+
+const $ = (id) => document.getElementById(id);
+
+function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k in el && k !== 'list') el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) el.append(c);
+  return el;
+}
+
+const state = {
+  parsed: null,     // parseTranscript 결과 (원문)
+  maskMap: {},      // 가림 표기 → 원래 이름
+  tasks: [],        // 화면에서 고치는 작업본 [{...task, _checked}]
+  data: null,       // 마지막으로 검사 통과한 AI 답
+  warnings: [],
+};
+const store = createStore(window.localStorage);
+
+function currentKey() {
+  const title = $('m-title').value.trim() || '이름 없는 미팅';
+  const date = $('m-date').value || new Date().toISOString().slice(0, 10);
+  return { key: meetingKey(title, date), title, date };
+}
+
+// ---------- 1. 입력 ----------
+function refreshSpeakers(preferred) {
+  state.parsed = parseTranscript($('transcript').value);
+  const sel = $('me');
+  const prev = preferred ?? sel.value;
+  sel.replaceChildren();
+  if (!state.parsed.speakers.length) {
+    sel.append(h('option', { value: '' }, '녹취록을 먼저 넣어 주세요'));
+    return;
+  }
+  sel.append(h('option', { value: '' }, '선택해 주세요'));
+  for (const s of state.parsed.speakers) sel.append(h('option', { value: s, selected: s === prev }, s));
+}
+
+function loadExample(id) {
+  const ex = EXAMPLES.find((e) => e.id === id);
+  if (!ex) return;
+  $('transcript').value = ex.transcript;
+  $('records').value = ex.records || '';
+  $('records').closest('details').open = Boolean(ex.records);
+  $('m-title').value = ex.label;
+  $('m-date').value = '2026-12-11';
+  $('mask-names').value = (ex.names || []).join(', ');
+  refreshSpeakers(ex.me);
+  restoreSaved();
+}
+
+function namesToMask() {
+  const extra = $('mask-names').value.split(',').map((s) => s.trim()).filter(Boolean);
+  const speakers = (state.parsed?.speakers ?? []).filter((s) => !/^참석자\s*\d+$/.test(s));
+  return [...speakers, ...extra];
+}
+
+function makePrompt() {
+  const transcript = $('transcript').value;
+  const me = $('me').value;
+  if (!transcript.trim()) throw new Error('녹취록을 먼저 넣어 주세요.');
+  if (!me) throw new Error('"이 중 나는 누구인가요?"에서 나를 골라 주세요.');
+  let t = transcript, r = $('records').value, m = me;
+  state.maskMap = {};
+  if ($('mask').checked) {
+    const names = namesToMask();
+    const masked = maskNames([t, r, m].join('\u0000'), names);
+    [t, r, m] = masked.masked.split('\u0000');
+    state.maskMap = masked.map;
+  }
+  return buildPrompt({ instructions: INSTRUCTIONS, transcriptText: t, me: m, records: r });
+}
+
+// ---------- 2. AI 답 처리 ----------
+function showIssues(errors, warnings = []) {
+  const list = $('errors');
+  list.replaceChildren(
+    ...errors.map((e) => h('li', {}, e.message)),
+    ...warnings.filter((w) => w.task == null).map((w) => h('li', { class: 'warn' }, w.message)),
+  );
+}
+
+function handleAnswer(raw, aiName) {
+  const me = $('me').value;
+  if (!state.parsed || !me) {
+    showIssues([{ message: '녹취록과 "나"를 먼저 정해 주세요.' }]);
+    return;
+  }
+  const parsed = parseAnswer(raw);
+  if (!parsed.ok) {
+    showIssues(parsed.errors);
+    return;
+  }
+  const data = unmaskDeep(parsed.data, state.maskMap);
+  const { errors, warnings } = checkAnswer(data, state.parsed, me);
+  showIssues(errors, warnings);
+  if (errors.length) {
+    renderResults();
+    return;
+  }
+  const { key } = currentKey();
+  store.saveGenerated(key, data, aiName || '알 수 없음');
+  setWorking(data, warnings);
+}
+
+function setWorking(data, warnings) {
+  state.data = data;
+  state.warnings = warnings;
+  state.tasks = (data.tasks || []).map((t) => ({ ...structuredClone(t), _checked: false }));
+  renderResults();
+}
+
+function restoreSaved() {
+  const { key } = currentKey();
+  const rec = store.load(key);
+  if (rec.generated && state.parsed) {
+    const { warnings } = checkAnswer(rec.generated.data, state.parsed, $('me').value);
+    setWorking(rec.generated.data, warnings);
+  } else {
+    state.data = null;
+    state.tasks = [];
+    renderResults();
+  }
+}
+
+// ---------- 3. 결과 화면 ----------
+function taskCard(t, i, diff) {
+  const warnings = state.warnings.filter((w) => w.task === i);
+  const badge = diff?.added.includes(i) ? h('span', { class: 'badge new' }, '새로 생김')
+    : diff?.changed.includes(i) ? h('span', { class: 'badge changed' }, '승인본과 다름') : null;
+
+  const fields = DETAIL_KEYS.flatMap((key) => {
+    const v = t.details?.[key] ?? '';
+    const undecided = !v.trim();
+    const input = h('input', {
+      type: 'text', value: v,
+      class: undecided ? 'undecided' : v === NOT_APPLICABLE ? 'na' : '',
+      placeholder: '정해지지 않음',
+      'aria-label': `${t.title} ${DETAIL_LABELS[key]}`,
+      oninput: (e) => {
+        t.details[key] = e.target.value;
+        t.undecided = DETAIL_KEYS.filter((k) => !(t.details[k] ?? '').trim());
+        e.target.className = e.target.value.trim() ? (e.target.value === NOT_APPLICABLE ? 'na' : '') : 'undecided';
+      },
+    });
+    return [h('span', { class: 'k' }, DETAIL_LABELS[key]), input];
+  });
+
+  return h('article', { class: `card${t._checked ? ' approved' : ''}` },
+    warnings.length ? h('ul', { class: 'issues' }, warnings.map((w) => h('li', { class: 'warn' }, w.message))) : null,
+    h('div', { class: 'card-head' },
+      h('input', { type: 'checkbox', checked: t._checked, 'aria-label': `${t.title} 승인`, onchange: (e) => { t._checked = e.target.checked; e.target.closest('.card').classList.toggle('approved', t._checked); } }),
+      h('input', { type: 'text', class: 'title', value: t.title, 'aria-label': '할 일 제목', oninput: (e) => { t.title = e.target.value; } }),
+      t.kind && t.kind !== '새 할 일' ? h('span', { class: 'badge' }, t.kind) : null,
+      badge,
+    ),
+    h('div', { class: 'fields' }, fields),
+    t.hedge ? h('p', { class: 'hedge' }, `유보 표현: "${t.hedge}"`) : null,
+    h('ul', { class: 'evidence' }, (t.evidence || []).map((ev) => h('li', {}, h('span', { class: 't' }, ev.time), `"${ev.quote}"`))),
+    h('div', { class: 'card-foot' },
+      h('span', { class: 'hint' }, '체크한 카드만 승인본에 들어갑니다'),
+      h('button', { class: 'danger', onclick: () => { state.tasks.splice(i, 1); state.warnings = state.warnings.filter((w) => w.task !== i).map((w) => (w.task > i ? { ...w, task: w.task - 1 } : w)); renderResults(); } }, '카드 삭제'),
+    ),
+  );
+}
+
+function renderResults() {
+  const root = $('results');
+  root.replaceChildren();
+  const { key } = currentKey();
+  const rec = store.load(key);
+
+  if (!state.data) {
+    root.append(h('p', { class: 'empty' }, '녹취록을 넣고 AI 답을 확인하면 여기에 내 할 일 카드가 나옵니다.'));
+    if (rec.approved) root.append(approvedBox(rec));
+    return;
+  }
+
+  let diff = null;
+  let removed = [];
+  if (rec.approved) {
+    const d = diffTasks(rec.approved.tasks, state.tasks);
+    diff = { added: d.added.map((t) => state.tasks.indexOf(t)), changed: d.changed.map((c) => state.tasks.indexOf(c.after)) };
+    removed = d.removed;
+  }
+
+  root.append(h('h2', {}, `내 할 일 ${state.tasks.length}개`));
+  if (!state.tasks.length) root.append(h('p', { class: 'empty' }, 'AI가 내 할 일을 찾지 못했어요. "나"를 제대로 골랐는지 확인해 주세요.'));
+  state.tasks.forEach((t, i) => root.append(taskCard(t, i, diff)));
+
+  const conflicts = state.data.conflicts || [];
+  if (conflicts.length) {
+    root.append(h('h2', {}, '기록과 다름 (보류)'));
+    root.append(h('ul', { class: 'side-list' }, conflicts.map((c) => h('li', {},
+      h('div', {}, `기록: ${c.record} (${c.stage_record})`),
+      h('div', {}, h('span', { class: 't', style: 'color:var(--pen);font-weight:700' }, c.meeting?.time), ` "${c.meeting?.quote}" (${c.stage_meeting})`),
+      h('div', { class: 'q' }, `확인할 것: ${c.question}`),
+    ))));
+  }
+
+  const related = state.data.not_mine_but_related || [];
+  if (related.length) {
+    root.append(h('h2', {}, '내 일의 선행조건 (다른 사람 일)'));
+    root.append(h('ul', { class: 'side-list' }, related.map((r) => h('li', {},
+      h('span', { style: 'color:var(--pen);font-weight:700;margin-right:6px' }, r.time), `"${r.quote}"`, h('div', { class: 'hint' }, r.why),
+    ))));
+  }
+
+  if (removed.length) {
+    root.append(h('h2', {}, '승인본에 있었는데 이번 결과에 없는 것'));
+    root.append(h('ul', { class: 'side-list' }, removed.map((t) => h('li', {}, t.title))));
+  }
+
+  root.append(h('div', { class: 'actions' },
+    h('button', { class: 'primary', onclick: approve }, '승인본 저장'),
+    h('button', { onclick: exportMd, disabled: !rec.approved }, '승인본 .md로 내보내기'),
+    h('button', { class: 'danger', onclick: clearMeeting }, '이 미팅 데이터 지우기'),
+  ));
+  if (rec.approved) root.append(approvedBox(rec));
+}
+
+function approvedBox(rec) {
+  return h('div', { class: 'approved-box', style: 'margin-top:16px' },
+    h('strong', {}, `저장된 승인본 (${new Date(rec.approved.at).toLocaleString('ko-KR')})`),
+    h('ul', {}, rec.approved.tasks.map((t) => h('li', {}, t.title))),
+    h('div', { class: 'hint' }, '다시 생성해도 승인본은 바뀌지 않아요. [승인본 저장]을 눌러야 바뀝니다.'),
+  );
+}
+
+// ---------- 4. 승인과 내보내기 ----------
+function approve() {
+  const checked = state.tasks.filter((t) => t._checked).map(({ _checked, ...t }) => t);
+  if (!checked.length) {
+    alert('승인할 카드에 체크해 주세요.');
+    return;
+  }
+  const { key } = currentKey();
+  if (store.load(key).approved && !confirm('이미 저장된 승인본이 있어요. 지금 체크한 카드로 바꿀까요?')) return;
+  store.approve(key, checked);
+  renderResults();
+}
+
+function exportMd() {
+  const { key, title, date } = currentKey();
+  const md = toMarkdown(store.load(key), { title, date });
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: `${date}_${title}_할일.md` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+
+function clearMeeting() {
+  const { key, title } = currentKey();
+  if (!confirm(`"${title}"의 생성본과 승인본을 이 브라우저에서 지울까요?`)) return;
+  store.clear(key);
+  state.data = null;
+  state.tasks = [];
+  renderResults();
+}
+
+// ---------- 연결 ----------
+function selectTab(which) {
+  for (const t of ['copy', 'auto']) {
+    $(`tab-${t}`).setAttribute('aria-selected', String(t === which));
+    $(`pane-${t}`).hidden = t !== which;
+  }
+}
+
+function init() {
+  for (const ex of EXAMPLES) $('example').append(h('option', { value: ex.id }, ex.label));
+  $('m-date').value = new Date().toISOString().slice(0, 10);
+  $('example').addEventListener('change', (e) => loadExample(e.target.value));
+  $('transcript').addEventListener('input', () => refreshSpeakers());
+  $('me').addEventListener('change', restoreSaved);
+  $('m-title').addEventListener('change', restoreSaved);
+  $('m-date').addEventListener('change', restoreSaved);
+  $('file').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    $('transcript').value = await f.text();
+    if (!$('m-title').value) $('m-title').value = f.name.replace(/\.txt$/i, '');
+    refreshSpeakers();
+  });
+  $('copy-prompt').addEventListener('click', async () => {
+    try {
+      const prompt = makePrompt();
+      await navigator.clipboard.writeText(prompt);
+      $('copy-status').className = 'status ok';
+      $('copy-status').textContent = `복사했어요 (${prompt.length.toLocaleString()}자). 이제 AI 대화창에 붙여넣으세요.`;
+    } catch (err) {
+      $('copy-status').className = 'status';
+      $('copy-status').textContent = err.message;
+    }
+  });
+  $('check-answer').addEventListener('click', () => {
+    if (!$('answer').value.trim()) {
+      showIssues([{ message: 'AI 답을 먼저 붙여넣어 주세요.' }]);
+      return;
+    }
+    handleAnswer($('answer').value, $('ai-name').value.trim());
+  });
+  $('tab-copy').addEventListener('click', () => selectTab('copy'));
+  $('tab-auto').addEventListener('click', () => selectTab('auto'));
+  if (typeof initAuto === 'function') initAuto({ makePrompt, handleAnswer });
+  renderResults();
+}
+
+init();
+
+</script>
+</body>
+</html>

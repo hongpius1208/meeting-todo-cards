@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미팅 할 일 카드</title>
+<style>
+  :root {
+    --paper: #f3f6f8;
+    --sheet: #ffffff;
+    --ink: #1e2a33;
+    --ink-soft: #5b6b77;
+    --rule: #d5dee5;
+    --pen: #2457a6;
+    --marker: #f7e04b;
+    --danger: #b42318;
+    --warn-bg: #fff4e5;
+    --ok: #1f7a4d;
+    --radius: 6px;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { padding: 28px 32px 8px; max-width: 1280px; margin: 0 auto; }
+  header h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.02em; }
+  header p { margin: 4px 0 0; color: var(--ink-soft); max-width: 62ch; }
+  .privacy { font-size: 0.85rem; color: var(--ink-soft); margin-top: 6px; }
+  main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 24px; padding: 16px 32px 48px; max-width: 1280px; margin: 0 auto; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px 16px 40px; } header { padding: 20px 16px 4px; } }
+  section.step { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
+  section.step > h2 { font-size: 1rem; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
+  section.step > h2 .n { color: var(--pen); font-variant-numeric: tabular-nums; }
+  label { display: block; font-size: 0.88rem; font-weight: 600; margin: 10px 0 4px; }
+  .hint { font-size: 0.82rem; color: var(--ink-soft); font-weight: 400; }
+  textarea, input[type=text], input[type=password], input[type=date], select {
+    width: 100%; font: inherit; font-size: 0.9rem; color: var(--ink);
+    border: 1px solid var(--rule); border-radius: 4px; padding: 7px 9px; background: #fbfcfd;
+  }
+  textarea { min-height: 140px; resize: vertical; line-height: 1.5; }
+  textarea.short { min-height: 80px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  button { font: inherit; font-size: 0.9rem; border-radius: 4px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--ink); background: var(--sheet); color: var(--ink); }
+  button.primary { background: var(--ink); color: #fff; }
+  button.danger { border-color: var(--danger); color: var(--danger); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--rule); margin-bottom: 10px; }
+  .tabs button { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 6px 12px; }
+  .tabs button[aria-selected=true] { border-bottom-color: var(--ink); font-weight: 700; }
+  details summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; margin-top: 10px; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+  .check input { width: auto; }
+  .status { font-size: 0.88rem; margin-top: 8px; }
+  .status.ok { color: var(--ok); }
+  .issues { list-style: none; padding: 0; margin: 8px 0 0; }
+  .issues li { font-size: 0.86rem; padding: 6px 8px; border-left: 3px solid var(--danger); background: #fdf0ef; margin-bottom: 4px; }
+  .issues li.warn { border-left-color: #c47a00; background: var(--warn-bg); }
+  .empty { color: var(--ink-soft); font-size: 0.92rem; padding: 24px 4px; }
+
+  /* 할 일 카드 */
+  .results h2 { font-size: 1.05rem; margin: 18px 0 8px; }
+  .results h2:first-child { margin-top: 0; }
+  .card { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; }
+  .card.approved { border-left: 4px solid var(--ok); }
+  .card-head { display: flex; gap: 10px; align-items: center; }
+  .card-head input.title { font-weight: 700; font-size: 1rem; border-color: transparent; background: none; padding: 4px 6px; }
+  .card-head input.title:hover, .card-head input.title:focus { border-color: var(--rule); background: #fbfcfd; }
+  .badge { font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--ink-soft); color: var(--ink-soft); white-space: nowrap; }
+  .badge.new { border-color: var(--pen); color: var(--pen); }
+  .badge.changed { border-color: #c47a00; color: #8a5600; }
+  .fields { display: grid; grid-template-columns: 6.5em 1fr; gap: 4px 10px; margin: 10px 0 6px; align-items: center; }
+  .fields .k { font-size: 0.84rem; color: var(--ink-soft); }
+  .fields input { padding: 4px 8px; }
+  .fields input.undecided { background: var(--marker); border-color: #d8bf1c; font-weight: 600; }
+  .fields input.undecided::placeholder { color: #5c4d00; opacity: 1; }
+  .fields input.na { color: var(--ink-soft); }
+  .evidence { list-style: none; padding: 0; margin: 6px 0 0; font-size: 0.86rem; }
+  .evidence li { margin: 2px 0; }
+  .evidence .t { color: var(--pen); font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .hedge { font-size: 0.86rem; margin-top: 6px; }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .card-foot button { padding: 4px 10px; font-size: 0.82rem; }
+  .side-list { list-style: none; padding: 0; margin: 0; }
+  .side-list li { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 8px; font-size: 0.9rem; }
+  .side-list .q { font-weight: 700; margin-top: 4px; }
+  .approved-box { background: #eef6f1; border: 1px solid #b9dcc8; border-radius: var(--radius); padding: 12px 16px; font-size: 0.9rem; }
+  .approved-box ul { margin: 6px 0 0; padding-left: 1.2em; }
+  @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .2s; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>미팅 할 일 카드</h1>
+  <p>미팅 녹취록에서 내 할 일만 골라, 마감·조건·수치 같은 세부사항을 칸마다 채워 줍니다. 미팅에서 정하지 않은 칸은 노란색으로 남겨 둡니다.</p>
+  <p class="privacy">이 파일은 내 컴퓨터에서만 돌아갑니다. 녹취록은 내가 고른 AI에만 보내지고, 결과는 이 브라우저에만 저장됩니다. 녹음 전에는 참석자 동의를 받아 주세요.</p>
+</header>
+<main>
+  <div class="inputs">
+    <section class="step" aria-labelledby="s1">
+      <h2 id="s1"><span class="n">1</span> 녹취록 넣기</h2>
+      <label for="example">예시로 해보기 <span class="hint">(내 녹취록이 없어도 됩니다)</span></label>
+      <select id="example"><option value="">직접 입력</option></select>
+      <div class="row">
+        <div><label for="m-title">미팅 이름</label><input id="m-title" type="text" placeholder="예) 12월 둘째 주 랩미팅"></div>
+        <div><label for="m-date">날짜</label><input id="m-date" type="date"></div>
+      </div>
+      <label for="transcript">녹취록 <span class="hint">클로바노트 내보내기, "이름 [00:12] 발언", "이름: 발언" 형식</span></label>
+      <textarea id="transcript" spellcheck="false"></textarea>
+      <input id="file" type="file" accept=".txt,text/plain" aria-label="녹취록 .txt 파일 열기">
+      <label for="me">이 중 나는 누구인가요?</label>
+      <select id="me"><option value="">녹취록을 먼저 넣어 주세요</option></select>
+      <details>
+        <summary>내 실험 기록과 대조하기 (선택)</summary>
+        <label for="records">Status 또는 BRIEF 붙여넣기 <span class="hint">미팅 내용과 기록이 다르면 보류하고 확인 질문을 만듭니다</span></label>
+        <textarea id="records" class="short" spellcheck="false"></textarea>
+      </details>
+      <label class="check"><input id="mask" type="checkbox" checked> 보내기 전에 이름 가리기</label>
+      <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분, 같은 사람의 다른 호칭은 =로 묶기. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
+    </section>
+
+    <section class="step" aria-labelledby="s2">
+      <h2 id="s2"><span class="n">2</span> AI에게 맡기기</h2>
+      <div class="tabs" role="tablist">
+        <button id="tab-copy" role="tab" aria-selected="true">복사 모드</button>
+        <button id="tab-auto" role="tab" aria-selected="false">자동 모드 (API 키)</button>
+      </div>
+      <div id="pane-copy">
+        <p class="hint">① 프롬프트를 복사해 평소 쓰는 AI(Claude, ChatGPT 등)에 붙여넣고 ② AI 답 전체를 아래에 붙여넣으세요.</p>
+        <div class="actions"><button id="copy-prompt" class="primary">프롬프트 복사</button></div>
+        <div id="copy-status" class="status" role="status"></div>
+        <label for="ai-name">사용한 AI</label>
+        <input id="ai-name" type="text" placeholder="예) Claude, ChatGPT" value="">
+        <label for="answer">AI 답 붙여넣기</label>
+        <textarea id="answer" class="short" spellcheck="false"></textarea>
+        <div class="actions"><button id="check-answer" class="primary">답 확인하기</button></div>
+      </div>
+      <div id="pane-auto" hidden>
+        <p class="hint">내 Anthropic API 키로 Claude에 직접 보냅니다. 키는 이 창을 닫으면 지워집니다.</p>
+        <label for="api-key">API 키</label>
+        <input id="api-key" type="password" autocomplete="off">
+        <label class="check"><input id="save-key" type="checkbox"> 이 컴퓨터에 키 저장</label>
+        <div class="actions"><button id="run-auto" class="primary">분석하기</button></div>
+        <div id="auto-status" class="status" role="status"></div>
+      </div>
+      <ul id="errors" class="issues" aria-live="polite"></ul>
+    </section>
+  </div>
+
+  <div class="results" id="results">
+    <p class="empty">녹취록을 넣고 AI 답을 확인하면 여기에 내 할 일 카드가 나옵니다.</p>
+  </div>
+</main>
+/*__APP__*/
+</body>
+</html>

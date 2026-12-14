@@ -1,0 +1,10 @@
+{
+  "name": "meeting-todo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node build.mjs",
+    "test:py": "python -m unittest tools/test_brief_check.py"
+  }
+}

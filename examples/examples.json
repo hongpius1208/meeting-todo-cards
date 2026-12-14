@@ -1,0 +1,45 @@
+[
+  {
+    "id": "M1",
+    "label": "예시 1: 교수님 랩미팅 (실험 기록 포함)",
+    "transcript": "M1_랩미팅.txt",
+    "me": "참석자 2",
+    "records": "M1_기록.md",
+    "names": ["승완", "민서"]
+  },
+  {
+    "id": "M2",
+    "label": "예시 2: 동기 미팅 (시각 없음)",
+    "transcript": "M2_동기미팅.txt",
+    "me": "승완",
+    "records": null,
+    "names": [
+      "박지민=지민",
+      "도윤",
+      "승완"
+    ]
+  },
+  {
+    "id": "M3a",
+    "label": "테스트 A: 랩미팅 (테스트 전용)",
+    "transcript": "M3a_랩미팅.txt",
+    "me": "참석자 3",
+    "records": "M3a_기록.md",
+    "names": [
+      "하은",
+      "서준"
+    ]
+  },
+  {
+    "id": "M3b",
+    "label": "테스트 B: 동기 미팅 (테스트 전용)",
+    "transcript": "M3b_동기미팅.txt",
+    "me": "승완",
+    "records": "M3b_기록.md",
+    "names": [
+      "유진",
+      "태호",
+      "승완"
+    ]
+  }
+]

@@ -1,0 +1,119 @@
+// 헤드리스 Chrome을 CDP로 조작해 docs/화면점검.md 항목을 확인한다.
+// 사용: node ui-check.mjs <dist/index.html 절대경로> <fixture 절대경로> <스크린숏 폴더>
+import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [htmlPath, fixturePath, shotDir] = process.argv.slice(2);
+const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const port = 9333;
+const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'cdp-'))}`, '--window-size=1440,1000', 'about:blank'], { stdio: 'ignore' });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let targets;
+for (let i = 0; i < 50; i++) {
+  try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); break; } catch { await sleep(200); }
+}
+const page = targets.find((t) => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => ws.addEventListener('open', r));
+let id = 0;
+const pending = new Map();
+const requests = [];
+const consoleErrors = [];
+ws.addEventListener('message', (ev) => {
+  const msg = JSON.parse(ev.data);
+  if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+  if (msg.method === 'Network.requestWillBeSent') requests.push(msg.params.request.url);
+  if (msg.method === 'Runtime.exceptionThrown') consoleErrors.push(msg.params.exceptionDetails.exception?.description);
+  if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') consoleErrors.push(JSON.stringify(msg.params.args.map((a) => a.value)));
+});
+const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+const evaluate = async (expression) => {
+  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'eval error');
+  return r.result.result.value;
+};
+const shot = async (name) => {
+  const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+  writeFileSync(join(shotDir, name), Buffer.from(r.result.data, 'base64'));
+};
+
+await send('Network.enable');
+await send('Runtime.enable');
+await send('Page.enable');
+await send('Page.navigate', { url: pathToFileURL(htmlPath).href });
+await sleep(1200);
+
+const results = [];
+const check = (name, ok, detail = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`); };
+
+await evaluate(`
+  window.__copied = null; window.__blobs = [];
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied = t; } } });
+  window.confirm = () => true; window.alert = (m) => { window.__alert = m; };
+  const orig = URL.createObjectURL; URL.createObjectURL = (b) => { window.__blobs.push(b); return orig(b); };
+  localStorage.clear(); true`);
+
+// 1. M2 불러오기
+await evaluate(`const s = document.getElementById('example'); s.value = 'M2'; s.dispatchEvent(new Event('change')); true`);
+const speakers = await evaluate(`[...document.querySelectorAll('#me option')].map(o => o.value)`);
+const me = await evaluate(`document.getElementById('me').value`);
+check('1. M2 불러오기 → 화자 목록에 승완', speakers.includes('승완') && me === '승완', `화자 ${speakers.filter(Boolean).join(', ')}, 선택 ${me}`);
+
+// 2. 이름 가리기
+await evaluate(`document.getElementById('copy-prompt').click(); true`);
+await sleep(200);
+const prompt = await evaluate(`window.__copied`);
+check('2. 이름 가리기 → 프롬프트에 박지민·승완 없음', prompt && !prompt.includes('박지민') && !/승완/.test(prompt.split('## 나')[1] || ''), `프롬프트 ${prompt?.length}자`);
+
+// 3. 정상 답
+const fixture = readFileSync(fixturePath, 'utf8');
+await evaluate(`document.getElementById('answer').value = ${JSON.stringify(fixture)}; document.getElementById('ai-name').value = 'Claude'; document.getElementById('check-answer').click(); true`);
+await sleep(200);
+const cards = await evaluate(`document.querySelectorAll('.card').length`);
+const undecided = await evaluate(`[...document.querySelectorAll('.fields input.undecided')].map(i => i.getAttribute('aria-label'))`);
+check('3. 정상 답 → 카드 표시, 빈 칸 정해지지 않음', cards === 2 && undecided.length === 1, `카드 ${cards}, 노란 칸 ${undecided.join(', ')}`);
+await shot('3-cards.png');
+
+// 4. 엉터리 답
+await evaluate(`document.getElementById('answer').value = '그냥 문장입니다'; document.getElementById('check-answer').click(); true`);
+await sleep(100);
+const errText = await evaluate(`document.getElementById('errors').innerText`);
+check('4. 엉터리 답 → 오류 표시', /JSON을 읽지 못했어요/.test(errText), errText.slice(0, 40));
+
+// 5. 승인 → 재생성 → 승인본 유지, 배지
+await evaluate(`document.getElementById('answer').value = ${JSON.stringify(fixture)}; document.getElementById('check-answer').click(); true`);
+await sleep(100);
+await evaluate(`const cb = document.querySelector('.card .card-head input[type=checkbox]'); cb.checked = true; cb.dispatchEvent(new Event('change')); [...document.querySelectorAll('.results button')].find(b => b.textContent === '승인본 저장').click(); true`);
+await sleep(100);
+const regenerated = fixture.replace('"due": "17일 밤"', '"due": "17일 밤까지"').replace('교수님께 발표 시간 문의 메일', '교수님께 발표 시간 확인 메일');
+await evaluate(`document.getElementById('answer').value = ${JSON.stringify(regenerated)}; document.getElementById('ai-name').value = 'ChatGPT'; document.getElementById('check-answer').click(); true`);
+await sleep(200);
+const approvedText = await evaluate(`document.querySelector('.approved-box')?.innerText || ''`);
+const badges = await evaluate(`[...document.querySelectorAll('.badge')].map(b => b.textContent)`);
+check('5. 재생성 후 승인본 유지 + 배지', approvedText.includes('실험 방법 파트 슬라이드') && badges.includes('승인본과 다름') && badges.includes('새로 생김'), `배지 ${badges.join(', ')}`);
+await shot('5-regenerated.png');
+
+// 6. 내보내기
+await evaluate(`[...document.querySelectorAll('.results button')].find(b => b.textContent.startsWith('승인본 .md')).click(); true`);
+await sleep(100);
+const md = await evaluate(`window.__blobs.length ? window.__blobs.at(-1).text() : ''`);
+check('6. .md 내보내기 = 승인본만', md.includes('- [ ] 실험 방법 파트 슬라이드') && md.includes('언제까지: 17일 밤') && !md.includes('발표 시간'), md.split('\n')[0]);
+
+// 7. 네트워크
+const external = requests.filter((u) => !u.startsWith('file:') && !u.startsWith('blob:') && !u.startsWith('data:') && u !== 'about:blank');
+check('7. 복사 모드 네트워크 요청 0건', external.length === 0, external.join(', '));
+check('콘솔 오류 없음', consoleErrors.length === 0, consoleErrors.join(' | '));
+
+// 모바일 폭 스크린숏
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+await sleep(200);
+await shot('mobile.png');
+
+console.log(results.join('\n'));
+ws.close();
+proc.kill();
+process.exit(0);
