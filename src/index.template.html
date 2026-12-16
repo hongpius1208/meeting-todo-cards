@@ -5,54 +5,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>미팅 할 일 카드</title>
 <style>
+  /* 중간 프로젝트 보고서와 같은 문서 양식: 흰 종이, 번호 제목 + 회청색 줄, 회색 머리칸 표 */
   :root {
-    --paper: #f3f6f8;
-    --sheet: #ffffff;
-    --ink: #1e2a33;
-    --ink-soft: #5b6b77;
-    --rule: #d5dee5;
-    --pen: #2457a6;
-    --marker: #f7e04b;
+    --paper: #ffffff;
+    --ink: #111111;
+    --ink-soft: #555555;
+    --line: #bfbfbf;
+    --head: #e7e6e6;
+    --rule: #8496b0;
+    --accent: #1f3864;
+    --marker: #ffe94d;
     --danger: #b42318;
     --warn-bg: #fff4e5;
-    --ok: #1f7a4d;
-    --radius: 6px;
-    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    --ok: #1f6f43;
+    font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     color: var(--ink);
     background: var(--paper);
     line-height: 1.6;
+    font-size: 15px;
   }
   * { box-sizing: border-box; }
   body { margin: 0; }
-  header { padding: 28px 32px 8px; max-width: 1280px; margin: 0 auto; }
-  header h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.02em; }
-  header p { margin: 4px 0 0; color: var(--ink-soft); max-width: 62ch; }
-  .privacy { font-size: 0.85rem; color: var(--ink-soft); margin-top: 6px; }
-  main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 24px; padding: 16px 32px 48px; max-width: 1280px; margin: 0 auto; align-items: start; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px 16px 40px; } header { padding: 20px 16px 4px; } }
-  section.step { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
-  section.step > h2 { font-size: 1rem; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
-  section.step > h2 .n { color: var(--pen); font-variant-numeric: tabular-nums; }
-  label { display: block; font-size: 0.88rem; font-weight: 600; margin: 10px 0 4px; }
-  .hint { font-size: 0.82rem; color: var(--ink-soft); font-weight: 400; }
+  header { padding: 32px 40px 6px; max-width: 1280px; margin: 0 auto; }
+  header h1 { font-size: 1.55rem; margin: 0 0 6px; letter-spacing: -0.01em; font-weight: 700; }
+  header p { margin: 2px 0 0; max-width: 70ch; }
+  .privacy { font-size: 0.86rem; color: var(--ink-soft); }
+  main { display: grid; grid-template-columns: minmax(320px, 430px) 1fr; gap: 36px; padding: 18px 40px 56px; max-width: 1280px; margin: 0 auto; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; gap: 8px; padding: 12px 16px 40px; } header { padding: 22px 16px 4px; } }
+  section.step { margin-bottom: 26px; }
+  section.step > h2, .results h2 { font-size: 1.08rem; font-weight: 700; margin: 0 0 12px; padding-bottom: 4px; border-bottom: 1.5px solid var(--rule); display: flex; gap: 10px; align-items: baseline; }
+  section.step > h2 .n { font-variant-numeric: tabular-nums; }
+  label { display: block; font-size: 0.9rem; font-weight: 700; margin: 12px 0 4px; }
+  .hint { font-size: 0.84rem; color: var(--ink-soft); font-weight: 400; }
   textarea, input[type=text], input[type=password], input[type=date], select {
     width: 100%; font: inherit; font-size: 0.9rem; color: var(--ink);
-    border: 1px solid var(--rule); border-radius: 4px; padding: 7px 9px; background: #fbfcfd;
+    border: 1px solid var(--line); border-radius: 0; padding: 6px 8px; background: #fff;
   }
-  textarea { min-height: 140px; resize: vertical; line-height: 1.5; }
-  textarea.short { min-height: 80px; }
-  .row { display: flex; gap: 8px; }
+  textarea { min-height: 150px; resize: vertical; line-height: 1.5; }
+  textarea.short { min-height: 84px; }
+  .row { display: flex; gap: 10px; }
   .row > * { flex: 1; }
-  button { font: inherit; font-size: 0.9rem; border-radius: 4px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--ink); background: var(--sheet); color: var(--ink); }
-  button.primary { background: var(--ink); color: #fff; }
+  button { font: inherit; font-size: 0.9rem; border-radius: 0; padding: 7px 14px; cursor: pointer; border: 1px solid var(--ink); background: #fff; color: var(--ink); }
+  button:hover { background: var(--head); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #2f4f86; }
   button.danger { border-color: var(--danger); color: var(--danger); }
+  button.danger:hover { background: #fdf0ef; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
-  :focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--rule); margin-bottom: 10px; }
-  .tabs button { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 6px 12px; }
-  .tabs button[aria-selected=true] { border-bottom-color: var(--ink); font-weight: 700; }
-  details summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; margin-top: 10px; }
+  .tabs { display: flex; border: 1px solid var(--line); margin-bottom: 10px; }
+  .tabs button { flex: 1; border: none; background: #fff; padding: 6px 12px; }
+  .tabs button + button { border-left: 1px solid var(--line); }
+  .tabs button[aria-selected=true] { background: var(--head); font-weight: 700; }
+  details summary { cursor: pointer; font-size: 0.9rem; font-weight: 700; margin-top: 12px; }
   .check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
   .check input { width: auto; }
   .status { font-size: 0.88rem; margin-top: 8px; }
@@ -60,37 +66,37 @@
   .issues { list-style: none; padding: 0; margin: 8px 0 0; }
   .issues li { font-size: 0.86rem; padding: 6px 8px; border-left: 3px solid var(--danger); background: #fdf0ef; margin-bottom: 4px; }
   .issues li.warn { border-left-color: #c47a00; background: var(--warn-bg); }
-  .empty { color: var(--ink-soft); font-size: 0.92rem; padding: 24px 4px; }
+  .empty { color: var(--ink-soft); font-size: 0.92rem; padding: 8px 0; }
 
-  /* 할 일 카드 */
-  .results h2 { font-size: 1.05rem; margin: 18px 0 8px; }
+  /* 할 일 카드: 보고서의 표처럼 */
+  .results h2 { margin-top: 26px; }
   .results h2:first-child { margin-top: 0; }
-  .card { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; }
-  .card.approved { border-left: 4px solid var(--ok); }
-  .card-head { display: flex; gap: 10px; align-items: center; }
-  .card-head input.title { font-weight: 700; font-size: 1rem; border-color: transparent; background: none; padding: 4px 6px; }
-  .card-head input.title:hover, .card-head input.title:focus { border-color: var(--rule); background: #fbfcfd; }
-  .badge { font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--ink-soft); color: var(--ink-soft); white-space: nowrap; }
-  .badge.new { border-color: var(--pen); color: var(--pen); }
+  .card { margin-bottom: 22px; }
+  .card.approved .card-head { background: #e2efda; }
+  .card-head { display: flex; gap: 10px; align-items: center; background: var(--head); border: 1px solid var(--line); border-bottom: none; padding: 4px 10px; }
+  .card-head input.title { font-weight: 700; font-size: 0.98rem; border-color: transparent; background: none; padding: 4px 6px; }
+  .card-head input.title:hover, .card-head input.title:focus { border-color: var(--line); background: #fff; }
+  .badge { font-size: 0.75rem; padding: 0 7px; border: 1px solid var(--ink-soft); color: var(--ink-soft); background: #fff; white-space: nowrap; }
+  .badge.new { border-color: var(--accent); color: var(--accent); }
   .badge.changed { border-color: #c47a00; color: #8a5600; }
-  .fields { display: grid; grid-template-columns: 6.5em 1fr; gap: 4px 10px; margin: 10px 0 6px; align-items: center; }
-  .fields .k { font-size: 0.84rem; color: var(--ink-soft); }
-  .fields input { padding: 4px 8px; }
-  .fields input.undecided { background: var(--marker); border-color: #d8bf1c; font-weight: 600; }
-  .fields input.undecided::placeholder { color: #5c4d00; opacity: 1; }
+  .fields { display: grid; grid-template-columns: 7em 1fr; margin: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .fields > * { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .fields .k { font-size: 0.86rem; padding: 6px 10px; background: #f2f2f2; display: flex; align-items: center; }
+  .fields input { border: none; padding: 6px 10px; height: 100%; }
+  .fields input.undecided { background: var(--marker); font-weight: 700; }
+  .fields input.undecided::placeholder { color: #4d4100; opacity: 1; }
   .fields input.na { color: var(--ink-soft); }
-  .evidence { list-style: none; padding: 0; margin: 6px 0 0; font-size: 0.86rem; }
+  .evidence { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.86rem; }
   .evidence li { margin: 2px 0; }
-  .evidence .t { color: var(--pen); font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .evidence .t { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
   .hedge { font-size: 0.86rem; margin-top: 6px; }
-  .card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-  .card-foot button { padding: 4px 10px; font-size: 0.82rem; }
-  .side-list { list-style: none; padding: 0; margin: 0; }
-  .side-list li { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 8px; font-size: 0.9rem; }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 0.84rem; color: var(--ink-soft); }
+  .card-foot button { padding: 3px 10px; font-size: 0.82rem; }
+  .side-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  .side-list li { border: 1px solid var(--line); border-top: none; padding: 8px 12px; font-size: 0.9rem; }
   .side-list .q { font-weight: 700; margin-top: 4px; }
-  .approved-box { background: #eef6f1; border: 1px solid #b9dcc8; border-radius: var(--radius); padding: 12px 16px; font-size: 0.9rem; }
+  .approved-box { border: 1px solid var(--line); border-left: 4px solid var(--ok); padding: 10px 14px; font-size: 0.9rem; }
   .approved-box ul { margin: 6px 0 0; padding-left: 1.2em; }
-  @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .2s; } }
 </style>
 </head>
 <body>
@@ -109,7 +115,7 @@
         <div><label for="m-title">미팅 이름</label><input id="m-title" type="text" placeholder="예) 12월 둘째 주 랩미팅"></div>
         <div><label for="m-date">날짜</label><input id="m-date" type="date"></div>
       </div>
-      <label for="transcript">녹취록 <span class="hint">클로바노트 내보내기, "이름 [00:12] 발언", "이름: 발언" 형식</span></label>
+      <label for="transcript">녹취록 <span class="hint">클로바노트, Zoom 녹취록, "이름 [00:12] 발언", "이름: 발언" 형식</span></label>
       <textarea id="transcript" spellcheck="false"></textarea>
       <input id="file" type="file" accept=".txt,text/plain" aria-label="녹취록 .txt 파일 열기">
       <label for="me">이 중 나는 누구인가요?</label>
