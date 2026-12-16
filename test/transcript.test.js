@@ -76,3 +76,15 @@ test('bracketed time inside clova speech is not a new speaker', () => {
   assert.deepEqual(r.speakers, ['참석자 1', '참석자 2']);
   assert.equal(r.utterances[0].text, '그건 [10:00] 이후에 하자');
 });
+
+test('zoom transcript uses the cue start time and skips cue lines', () => {
+  const text = 'WEBVTT\n\n1\n23:14:19.120 --> 23:14:21.000\n홍승완: 여보세요.\n\n2\n23:14:19 --> 23:14:22\nKeunyoung Yook: 여보세요? 어.\n이어지는 말.\n';
+  const { utterances, speakers, hasTimes } = parseTranscript(text);
+  assert.equal(utterances.length, 2);
+  assert.deepEqual(speakers, ['홍승완', 'Keunyoung Yook']);
+  assert.equal(hasTimes, true);
+  assert.equal(utterances[0].time, '23:14:19');
+  assert.equal(utterances[0].text, '여보세요.');
+  assert.equal(utterances[1].time, '23:14:19');
+  assert.equal(utterances[1].text, '여보세요? 어. 이어지는 말.');
+});
