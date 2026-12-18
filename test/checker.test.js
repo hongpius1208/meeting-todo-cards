@@ -138,3 +138,19 @@ test('two utterances at the same time are both considered', () => {
   assert.ok(!c.includes('NOT_MINE'));
   assert.ok(!c.includes('QUOTE_WRONG_PLACE'));
 });
+
+test('suggested due on undecided due is not checked against quotes', () => {
+  const r = check((d) => {
+    const t = d.tasks.find((x) => x.details.due === '');
+    t.suggested_due = '12월 20일 (발표 전날)';
+  });
+  assert.deepEqual(codes(r.warnings), []);
+});
+
+test('suggested due next to a decided due is flagged', () => {
+  const r = check((d) => {
+    const t = d.tasks.find((x) => x.details.due !== '');
+    t.suggested_due = '이번 주';
+  });
+  assert.deepEqual(codes(r.warnings), ['SUGGESTION_WITH_DUE']);
+});

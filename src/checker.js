@@ -110,6 +110,11 @@ export function checkAnswer(data, parsed, me) {
         }
       }
     }
+    // 제안 기한은 미팅에서 나온 값이 아니라서 인용과 대조하지 않는다. 마감이 이미 정해졌으면 제안이 끼면 안 된다.
+    const due = isStr(details.due) ? details.due.trim() : '';
+    if (isStr(t.suggested_due) && t.suggested_due.trim() && due && due !== NOT_APPLICABLE) {
+      warn('SUGGESTION_WITH_DUE', `${label}: 언제까지가 "${due}"로 정해졌는데 제안 기한 "${t.suggested_due}"도 있어요. 미팅에서 정한 마감을 따르세요.`, where);
+    }
   });
 
   const seenTitle = new Map();

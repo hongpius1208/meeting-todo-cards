@@ -5,6 +5,8 @@ export function meetingKey(title, date) {
   return `mt:${String(title).trim()}|${date}`;
 }
 
+const RECORDS_KEY = 'records:v1';
+
 export function createStore(backend) {
   const read = (key) => {
     const raw = backend.getItem(key);
@@ -28,6 +30,10 @@ export function createStore(backend) {
     clear(key) {
       backend.removeItem(key);
     },
+    // 내 실험 기록(Status/BRIEF)은 미팅과 따로, 사용자가 "기억하기"를 켰을 때만 저장한다.
+    loadRecords: () => backend.getItem(RECORDS_KEY),
+    saveRecords: (text) => backend.setItem(RECORDS_KEY, String(text)),
+    forgetRecords: () => backend.removeItem(RECORDS_KEY),
   };
 }
 
@@ -72,7 +78,8 @@ export function toMarkdown(record, { title, date }) {
     lines.push(`- [ ] ${t.title}${t.kind && t.kind !== '새 할 일' ? ` (${t.kind})` : ''}`);
     for (const key of DETAIL_KEYS) {
       const v = t.details?.[key] ?? '';
-      lines.push(`  - ${DETAIL_LABELS[key]}: ${v.trim() ? v : '정해지지 않음'}`);
+      const hint = key === 'due' && !v.trim() && t.suggested_due?.trim() ? ` (제안: ${t.suggested_due.trim()})` : '';
+      lines.push(`  - ${DETAIL_LABELS[key]}: ${v.trim() ? v : '정해지지 않음'}${hint}`);
     }
     if (t.hedge) lines.push(`  - 유보 표현: ${t.hedge}`);
     for (const ev of t.evidence ?? []) lines.push(`  - 근거 [${ev.time}] "${ev.quote}"`);

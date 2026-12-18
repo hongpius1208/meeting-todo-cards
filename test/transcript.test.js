@@ -38,7 +38,7 @@ test('time-looking line is not a speaker', () => {
 
 test('masks longer names first', () => {
   const { masked, map } = maskNames('박지민과 지민', ['지민', '박지민']);
-  const tags = masked.match(/\[참석자\d+\]/g);
+  const tags = masked.match(/\[이름[A-Z]+\]/g);
   assert.equal(tags.length, 2);
   assert.ok(!masked.includes('지민'));
   assert.equal(map[tags[0]], '박지민');
@@ -46,8 +46,8 @@ test('masks longer names first', () => {
 });
 
 test('unmaskDeep restores nested', () => {
-  const map = { '[참석자1]': '박지민' };
-  assert.deepEqual(unmaskDeep({ a: ['[참석자1] 할 일'], b: 3 }, map), { a: ['박지민 할 일'], b: 3 });
+  const map = { '[이름A]': '박지민' };
+  assert.deepEqual(unmaskDeep({ a: ['[이름A] 할 일'], b: 3 }, map), { a: ['박지민 할 일'], b: 3 });
 });
 
 test('colon line ending with a time stays colon format', () => {
@@ -58,9 +58,9 @@ test('colon line ending with a time stays colon format', () => {
 
 test('alias group shares one participant number', () => {
   const { masked, map } = maskNames('박지민: 인트로는 지민이가 해', ['박지민=지민', '도윤']);
-  assert.equal(masked, '[참석자1]: 인트로는 [참석자1 별칭1]이가 해');
-  assert.equal(map['[참석자1]'], '박지민');
-  assert.equal(map['[참석자1 별칭1]'], '지민');
+  assert.equal(masked, '[이름A]: 인트로는 [이름A 별칭1]이가 해');
+  assert.equal(map['[이름A]'], '박지민');
+  assert.equal(map['[이름A 별칭1]'], '지민');
   assert.equal(unmaskDeep(masked, map), '박지민: 인트로는 지민이가 해');
 });
 
@@ -78,13 +78,21 @@ test('bracketed time inside clova speech is not a new speaker', () => {
 });
 
 test('zoom transcript uses the cue start time and skips cue lines', () => {
-  const text = 'WEBVTT\n\n1\n23:14:19.120 --> 23:14:21.000\n홍승완: 여보세요.\n\n2\n23:14:19 --> 23:14:22\nKeunyoung Yook: 여보세요? 어.\n이어지는 말.\n';
+  const text = 'WEBVTT\n\n1\n23:14:19.120 --> 23:14:21.000\n김하늘: 여보세요.\n\n2\n23:14:19 --> 23:14:22\nJamie Park: 여보세요? 어.\n이어지는 말.\n';
   const { utterances, speakers, hasTimes } = parseTranscript(text);
   assert.equal(utterances.length, 2);
-  assert.deepEqual(speakers, ['홍승완', 'Keunyoung Yook']);
+  assert.deepEqual(speakers, ['김하늘', 'Jamie Park']);
   assert.equal(hasTimes, true);
   assert.equal(utterances[0].time, '23:14:19');
   assert.equal(utterances[0].text, '여보세요.');
   assert.equal(utterances[1].time, '23:14:19');
   assert.equal(utterances[1].text, '여보세요? 어. 이어지는 말.');
+});
+
+test('mask tags never look like clova speaker labels', () => {
+  const t = '참석자 1 00:02\n하은 씨, 시료는요?\n\n참석자 3 00:12\n서준입니다.';
+  const { masked } = maskNames(t, ['하은', '서준']);
+  assert.ok(!/\[참석자/.test(masked), masked);
+  assert.match(masked, /\[이름A\] 씨/);
+  assert.match(masked, /\[이름B\]입니다/);
 });

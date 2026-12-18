@@ -37,7 +37,7 @@ test('ends with output section', () => {
 });
 
 test('instructions contain rules', () => {
-  for (const word of ['정해지지 않음', '해당 없음', '유보', '어느 쪽도 고르지', '시료 도착', '"undecided"', '"not_mine_but_related"']) {
+  for (const word of ['"suggested_due"', '정해지지 않음', '해당 없음', '유보', '어느 쪽도 고르지', '시료 도착', '"undecided"', '"not_mine_but_related"']) {
     assert.ok(instructions.includes(word), word);
   }
 });

@@ -82,14 +82,15 @@
   .fields { display: grid; grid-template-columns: 7em 1fr; margin: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
   .fields > * { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .fields .k { font-size: 0.86rem; padding: 6px 10px; background: #f2f2f2; display: flex; align-items: center; }
-  .fields input { border: none; padding: 6px 10px; height: 100%; }
-  .fields input.undecided { background: var(--marker); font-weight: 700; }
-  .fields input.undecided::placeholder { color: #4d4100; opacity: 1; }
-  .fields input.na { color: var(--ink-soft); }
+  .fields textarea { border: none; padding: 6px 10px; min-height: 0; resize: none; overflow: hidden; line-height: 1.45; overflow-wrap: anywhere; }
+  .fields textarea.undecided { background: var(--marker); font-weight: 700; }
+  .fields textarea.undecided::placeholder { color: #4d4100; opacity: 1; }
+  .fields textarea.na { color: var(--ink-soft); }
   .evidence { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.86rem; }
   .evidence li { margin: 2px 0; }
   .evidence .t { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
   .hedge { font-size: 0.86rem; margin-top: 6px; }
+  .suggest { font-size: 0.86rem; margin-top: 6px; color: var(--ink-soft); border-left: 3px solid var(--marker); padding-left: 8px; }
   .card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 0.84rem; color: var(--ink-soft); }
   .card-foot button { padding: 3px 10px; font-size: 0.82rem; }
   .side-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
@@ -124,6 +125,7 @@
         <summary>내 실험 기록과 대조하기 (선택)</summary>
         <label for="records">Status 또는 BRIEF 붙여넣기 <span class="hint">미팅 내용과 기록이 다르면 보류하고 확인 질문을 만듭니다</span></label>
         <textarea id="records" class="short" spellcheck="false"></textarea>
+        <label class="check"><input id="remember-records" type="checkbox"> 이 브라우저에 기록 기억하기 <span class="hint">다음에 열 때 다시 붙여넣지 않아도 돼요. 이 기기 안에만 저장되고, 끄면 지워집니다</span></label>
       </details>
       <label class="check"><input id="mask" type="checkbox" checked> 보내기 전에 이름 가리기</label>
       <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분, 같은 사람의 다른 호칭은 =로 묶기. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
@@ -139,6 +141,7 @@
         <p class="hint">① 프롬프트를 복사해 평소 쓰는 AI(Claude, ChatGPT 등)에 붙여넣고 ② AI 답 전체를 아래에 붙여넣으세요.</p>
         <div class="actions"><button id="copy-prompt" class="primary">프롬프트 복사</button></div>
         <div id="copy-status" class="status" role="status"></div>
+        <textarea id="prompt-fallback" class="short" readonly hidden aria-label="직접 복사할 프롬프트"></textarea>
         <label for="ai-name">사용한 AI</label>
         <input id="ai-name" type="text" placeholder="예) Claude, ChatGPT" value="">
         <label for="answer">AI 답 붙여넣기</label>

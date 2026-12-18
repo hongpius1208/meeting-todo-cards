@@ -82,14 +82,15 @@
   .fields { display: grid; grid-template-columns: 7em 1fr; margin: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
   .fields > * { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .fields .k { font-size: 0.86rem; padding: 6px 10px; background: #f2f2f2; display: flex; align-items: center; }
-  .fields input { border: none; padding: 6px 10px; height: 100%; }
-  .fields input.undecided { background: var(--marker); font-weight: 700; }
-  .fields input.undecided::placeholder { color: #4d4100; opacity: 1; }
-  .fields input.na { color: var(--ink-soft); }
+  .fields textarea { border: none; padding: 6px 10px; min-height: 0; resize: none; overflow: hidden; line-height: 1.45; overflow-wrap: anywhere; }
+  .fields textarea.undecided { background: var(--marker); font-weight: 700; }
+  .fields textarea.undecided::placeholder { color: #4d4100; opacity: 1; }
+  .fields textarea.na { color: var(--ink-soft); }
   .evidence { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.86rem; }
   .evidence li { margin: 2px 0; }
   .evidence .t { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
   .hedge { font-size: 0.86rem; margin-top: 6px; }
+  .suggest { font-size: 0.86rem; margin-top: 6px; color: var(--ink-soft); border-left: 3px solid var(--marker); padding-left: 8px; }
   .card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 0.84rem; color: var(--ink-soft); }
   .card-foot button { padding: 3px 10px; font-size: 0.82rem; }
   .side-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
@@ -124,6 +125,7 @@
         <summary>내 실험 기록과 대조하기 (선택)</summary>
         <label for="records">Status 또는 BRIEF 붙여넣기 <span class="hint">미팅 내용과 기록이 다르면 보류하고 확인 질문을 만듭니다</span></label>
         <textarea id="records" class="short" spellcheck="false"></textarea>
+        <label class="check"><input id="remember-records" type="checkbox"> 이 브라우저에 기록 기억하기 <span class="hint">다음에 열 때 다시 붙여넣지 않아도 돼요. 이 기기 안에만 저장되고, 끄면 지워집니다</span></label>
       </details>
       <label class="check"><input id="mask" type="checkbox" checked> 보내기 전에 이름 가리기</label>
       <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분, 같은 사람의 다른 호칭은 =로 묶기. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
@@ -139,6 +141,7 @@
         <p class="hint">① 프롬프트를 복사해 평소 쓰는 AI(Claude, ChatGPT 등)에 붙여넣고 ② AI 답 전체를 아래에 붙여넣으세요.</p>
         <div class="actions"><button id="copy-prompt" class="primary">프롬프트 복사</button></div>
         <div id="copy-status" class="status" role="status"></div>
+        <textarea id="prompt-fallback" class="short" readonly hidden aria-label="직접 복사할 프롬프트"></textarea>
         <label for="ai-name">사용한 AI</label>
         <input id="ai-name" type="text" placeholder="예) Claude, ChatGPT" value="">
         <label for="answer">AI 답 붙여넣기</label>
@@ -162,7 +165,7 @@
   </div>
 </main>
 <script type="module">
-const INSTRUCTIONS = "# 지시문: 미팅 녹취록에서 \"나\"의 할 일 뽑기\n\n너는 연구실 미팅 녹취록을 읽고, 아래 `## 나`에 적힌 사람에게 떨어진 할 일만 정리한다. 회의 전체 요약은 하지 않는다.\n\n## 규칙\n1. **내 할 일만.** \"나\"에게 지시된 일과 \"나\"가 하겠다고 말한 일만 할 일(`tasks`)로 만든다. 다른 사람의 일은 할 일로 만들지 않는다. 다만 다른 사람의 일이 내 할 일의 선행조건이면 `not_mine_but_related`에 넣는다.\n2. **근거 필수.** 모든 할 일과 충돌에 근거를 붙인다. `time`은 녹취록의 시각(예: 01:26) 또는 줄 번호(예: L12)를 그대로 쓰고, `quote`는 그 발언의 원문 일부를 한 글자도 바꾸지 않고 옮긴다. 근거를 댈 수 없는 내용은 쓰지 않는다.\n3. **세부 칸.** `details`의 다섯 칸(what 무엇을, due 언제까지, condition 조건, to_whom 누구에게, specs 수치·사양)을 채운다.\n   - 미팅에서 말한 값만 쓴다. 수치·단위·날짜·이름은 원문 표기 그대로 쓴다.\n   - 그 할 일에 필요한 칸인데 미팅에서 정하지 않았으면 **빈 문자열 `\"\"`로 두고 그 키를 `undecided`에 넣는다.** 화면에는 \"정해지지 않음\"으로 표시된다. 추측해서 채우지 않는다.\n   - 그 할 일에 필요 없는 칸은 `\"해당 없음\"`으로 쓴다.\n   - **따로 끝낼 수 있는 일은 카드를 나눈다.** 체크 하나로 끝낼 수 없는 일(예: 포스터 인쇄와 회의록 정리)을 한 카드에 넣지 않는다. 한 일을 위한 세부사항(수치, 주의할 점)이 미팅 여러 곳에 흩어져 있으면 그 일의 카드에 모으고 근거도 모두 붙인다.\n   - `due`에는 그 일에 대해 말한 마감만 쓴다. 다른 일의 마감을 옮겨 붙이지 않는다.\n4. **바뀐 일.** 미팅에서 기존 일의 일정·조건이 바뀌었으면 `kind: \"변경\"`, 맡았던 일이 다른 사람에게 넘어가거나 없어졌으면 `kind: \"취소\"`, 그 밖에는 `kind: \"새 할 일\"`로 쓴다. 이미 끝난 일은 할 일로 만들지 않는다.\n5. **유보 표현 유지.** \"아마, 거의, 가능성, ~것 같다\" 같은 유보 표현을 단정으로 바꾸지 않는다. 할 일의 근거 발언에 유보 표현이 있으면 `hedge`에 그대로 옮긴다. 다만 나중에 확정된 일(예: \"해 봐야 할 것 같아\" 뒤에 \"할게\"라고 정한 일)에는 붙이지 않는다. 없으면 `\"\"`.\n6. **기록과 대조** (`## 내 실험 기록`이 있을 때만). 실험 관련 발언의 진행 단계를 `계획 / 시료 준비 / 시료 도착 / 측정 완료 / 해석 완료` 중 하나로 본다. 기록의 단계와 미팅의 단계가 다르거나 내용이 서로 다르면, **어느 쪽도 고르지 말고** `conflicts`에 넣어 보류하고, 무엇을 확인해야 하는지 질문을 만든다. 시료가 도착한 것과 측정이 끝난 것, 측정이 끝난 것과 해석이 끝난 것은 서로 다른 단계다.\n\n## 출력 형식\n아래 JSON 하나만 ```json 코드 블록으로 출력한다. 설명 문장은 쓰지 않는다. 아래의 `...`는 형식 예시이므로 실제 내용으로 바꾼다.\n\n```json\n{\n  \"tasks\": [\n    {\n      \"title\": \"...\",\n      \"kind\": \"새 할 일\",\n      \"evidence\": [{ \"time\": \"...\", \"quote\": \"...\" }],\n      \"details\": { \"what\": \"...\", \"due\": \"...\", \"condition\": \"...\", \"to_whom\": \"...\", \"specs\": \"...\" },\n      \"undecided\": [],\n      \"hedge\": \"\"\n    }\n  ],\n  \"conflicts\": [\n    {\n      \"record\": \"...\",\n      \"meeting\": { \"time\": \"...\", \"quote\": \"...\" },\n      \"stage_record\": \"...\",\n      \"stage_meeting\": \"...\",\n      \"question\": \"...\"\n    }\n  ],\n  \"not_mine_but_related\": [\n    { \"time\": \"...\", \"quote\": \"...\", \"why\": \"...\" }\n  ]\n}\n```\n해당하는 것이 없으면 빈 배열 `[]`로 둔다.\n";
+const INSTRUCTIONS = "# 지시문: 미팅 녹취록에서 \"나\"의 할 일 뽑기\r\n\r\n너는 연구실 미팅 녹취록을 읽고, 아래 `## 나`에 적힌 사람에게 떨어진 할 일만 정리한다. 회의 전체 요약은 하지 않는다.\r\n\r\n## 규칙\r\n1. **내 할 일만.** \"나\"에게 지시된 일과 \"나\"가 하겠다고 말한 일만 할 일(`tasks`)로 만든다. 다른 사람의 일은 할 일로 만들지 않는다. 다만 다른 사람의 일이 내 할 일의 선행조건이면 `not_mine_but_related`에 넣는다.\r\n2. **근거 필수.** 모든 할 일과 충돌에 근거를 붙인다. `time`은 녹취록의 시각(예: 01:26) 또는 줄 번호(예: L12)를 그대로 쓰고, `quote`는 그 발언의 원문 일부를 한 글자도 바꾸지 않고 옮긴다. 근거를 댈 수 없는 내용은 쓰지 않는다.\r\n3. **세부 칸.** `details`의 다섯 칸(what 무엇을, due 언제까지, condition 조건, to_whom 누구에게, specs 수치·사양)을 채운다.\r\n   - 미팅에서 말한 값만 쓴다. 수치·단위·날짜·이름은 원문 표기 그대로 쓴다.\r\n   - 그 할 일에 필요한 칸인데 미팅에서 정하지 않았으면 **빈 문자열 `\"\"`로 두고 그 키를 `undecided`에 넣는다.** 화면에는 \"정해지지 않음\"으로 표시된다. 추측해서 채우지 않는다.\r\n   - 그 할 일에 필요 없는 칸은 `\"해당 없음\"`으로 쓴다.\r\n   - **따로 끝낼 수 있는 일은 카드를 나눈다.** 체크 하나로 끝낼 수 없는 일(예: 포스터 인쇄와 회의록 정리)을 한 카드에 넣지 않는다. 한 일을 위한 세부사항(수치, 주의할 점)이 미팅 여러 곳에 흩어져 있으면 그 일의 카드에 모으고 근거도 모두 붙인다.\r\n   - `due`에는 그 일에 대해 말한 마감만 쓴다. 다른 일의 마감을 옮겨 붙이지 않는다.\r\n   - **제안 기한.** `due`가 정해지지 않은 할 일에는 `suggested_due`에 언제까지 하면 좋을지 짧게 제안하고 이유를 괄호로 붙인다(예: \"목요일 오전 (XRD 예약 전에 필요)\"). 미팅의 다른 일정에 맞춰 정하고, 근거가 없으면 `\"\"`로 둔다. 제안은 `due`에 쓰지 않는다. `due`가 정해진 할 일에는 `\"\"`.\r\n4. **바뀐 일.** 미팅에서 기존 일의 일정·조건이 바뀌었으면 `kind: \"변경\"`, 맡았던 일이 다른 사람에게 넘어가거나 없어졌으면 `kind: \"취소\"`, 그 밖에는 `kind: \"새 할 일\"`로 쓴다. 이미 끝난 일은 할 일로 만들지 않는다.\r\n5. **유보 표현 유지.** \"아마, 거의, 가능성, ~것 같다\" 같은 유보 표현을 단정으로 바꾸지 않는다. 할 일의 근거 발언에 유보 표현이 있으면 `hedge`에 그대로 옮긴다. 다만 나중에 확정된 일(예: \"해 봐야 할 것 같아\" 뒤에 \"할게\"라고 정한 일)에는 붙이지 않는다. 없으면 `\"\"`.\r\n6. **기록과 대조** (`## 내 실험 기록`이 있을 때만). 실험 관련 발언의 진행 단계를 `계획 / 시료 준비 / 시료 도착 / 측정 완료 / 해석 완료` 중 하나로 본다. 기록의 단계와 미팅의 단계가 다르거나 내용이 서로 다르면, **어느 쪽도 고르지 말고** `conflicts`에 넣어 보류하고, 무엇을 확인해야 하는지 질문을 만든다. 시료가 도착한 것과 측정이 끝난 것, 측정이 끝난 것과 해석이 끝난 것은 서로 다른 단계다.\r\n\r\n## 출력 형식\r\n아래 JSON 하나만 ```json 코드 블록으로 출력한다. 설명 문장은 쓰지 않는다. 아래의 `...`는 형식 예시이므로 실제 내용으로 바꾼다.\r\n\r\n```json\r\n{\r\n  \"tasks\": [\r\n    {\r\n      \"title\": \"...\",\r\n      \"kind\": \"새 할 일\",\r\n      \"evidence\": [{ \"time\": \"...\", \"quote\": \"...\" }],\r\n      \"details\": { \"what\": \"...\", \"due\": \"...\", \"condition\": \"...\", \"to_whom\": \"...\", \"specs\": \"...\" },\r\n      \"undecided\": [],\r\n      \"suggested_due\": \"\",\r\n      \"hedge\": \"\"\r\n    }\r\n  ],\r\n  \"conflicts\": [\r\n    {\r\n      \"record\": \"...\",\r\n      \"meeting\": { \"time\": \"...\", \"quote\": \"...\" },\r\n      \"stage_record\": \"...\",\r\n      \"stage_meeting\": \"...\",\r\n      \"question\": \"...\"\r\n    }\r\n  ],\r\n  \"not_mine_but_related\": [\r\n    { \"time\": \"...\", \"quote\": \"...\", \"why\": \"...\" }\r\n  ]\r\n}\r\n```\r\n해당하는 것이 없으면 빈 배열 `[]`로 둔다.\r\n";
 const EXAMPLES = [{"id":"M1","label":"예시 1: 교수님 랩미팅 (실험 기록 포함)","transcript":"참석자 1 00:03\n자 시작하죠. 승완 씨부터 해볼까요.\n\n참석자 2 00:08\n네. Experiment A는 지난주에 CP 단면 가공 맡긴 거 돌아왔고요, SEM은 어제 찍었습니다.\n\n참석자 1 00:19\n오 찍었어요? 사진은 봤어요?\n\n참석자 2 00:23\n아직 정리는 못 했고 대충만 봤는데, 층이 보이긴 해요.\n\n참석자 1 00:31\n그럼 두께를 다섯 군데 이상 재서 평균이랑 편차 같이 가져와요. 1 h랑 12 h 둘 다.\n\n참석자 2 00:40\n네, 다음 미팅 전까지 정리하겠습니다.\n\n참석자 1 00:46\nXRD는 지난번 그대로고. 화합물 P는 아마 맞을 거야. 그래도 단정은 하지 말고.\n\n참석자 2 00:55\n네, 가능성으로 적어두겠습니다.\n\n참석자 1 01:02\n두께가 1 h랑 12 h에서 같게 나오면, 그때 TEM 신청서 써요. 다르면 안 써도 되고.\n\n참석자 2 01:12\n네 알겠습니다.\n\n참석자 1 01:15\nB는 어떻게 됐어요? 업체는 Q로 했지?\n\n참석자 2 01:19\n네 Q로 정했고요. 헤드 재질은 아직 답이 없어요.\n\n참석자 1 01:26\n그거 오래 걸리네. 오늘 중으로 한 번 더 물어봐요. 시료 크기 몇 mm까지 되는지도 같이.\n\n참석자 2 01:35\n네.\n\n참석자 1 01:37\n아 그리고 그 김에 견적서도 받아봐요.\n\n참석자 2 01:40\n견적서요, 네.\n\n참석자 1 01:43\nC는요?\n\n참석자 2 01:45\nC는 추 50 g이랑 100 g으로 다시 눌러보려고 했는데 아직 못 했습니다.\n\n참석자 1 01:53\nC는 다음 주로 미뤄요. A 두께가 먼저예요.\n\n참석자 2 01:58\n네.\n\n참석자 1 02:00\n그리고 다시 누를 때 온도 꼭 기록하고. 지난번에 온도 안 적었잖아.\n\n참석자 2 02:06\n네 이번엔 적겠습니다.\n\n참석자 3 02:09\n교수님, 저 핫플레이트 온도계 교정 이번 주 금요일에 끝나요.\n\n참석자 1 02:15\n그래요? 그럼 승완 씨 C 다시 누를 때 민서 씨가 교정한 온도계 쓰면 되겠네.\n\n참석자 2 02:21\n네 그럼 교정 끝나고 하겠습니다.\n\n참석자 1 02:24\n민서 씨는 오븐 온도 로그 지난달 거까지 정리해서 공유 폴더에 올려줘요.\n\n참석자 3 02:30\n네.\n\n참석자 1 02:32\n그리고 다음 랩미팅 발표는 민서 씨가 해요.\n\n참석자 3 02:36\n네 준비하겠습니다.\n\n참석자 1 02:38\n승완 씨, 아까 A 두께 잴 때 스케일바 확인 꼭 하고. 배율 바뀌면 다 틀어져요.\n\n참석자 2 02:45\n네, 확인하겠습니다.\n\n참석자 1 02:47\n오늘은 여기까지 합시다.\n","me":"참석자 2","records":"# Experiment A — 계면 반응 분석 (예제, 가상 데이터)\n\n## Status\n- 날짜: 2026/12/08\n- 최근 결과: XRD에서 화합물 P 계산 reflection 10개 중 8개 관찰. 1 h에 화합물 P가 거의 형성된 것으로 보임(가능성)\n- 결정사항: 비교 기판은 추가하지 않음\n- 다음 작업: [대기] 단면 SEM 측정 (CP 가공 시료 12/05 도착, SEM 미측정)\n- 미확인 해석: 반응이 스스로 멈춘다는 가설은 미검증\n- 의존 관계: 없음\n\n# Experiment B — 외부 측정 의뢰 (예제, 가상 데이터)\n\n## Status\n- 날짜: 2026/12/08\n- 최근 결과: 측정 업체에서 장비 조건 답장 받음. 헤드 재질은 업체 확인 중\n- 결정사항: 측정 업체는 Company Q로 정함\n- 다음 작업: [대기] 헤드 재질 답장 받은 뒤 측정 날짜 확정\n- 미확인 해석: 헤드 재질에 따라 시료가 헤드와 반응할 수 있음(가능성)\n- 의존 관계: Experiment A 단면 결과에 따라 측정할 시료 수를 정할 수 있음\n\n# Experiment C — 시제품 압착 시험 (예제, 가상 데이터)\n\n## Status\n- 날짜: 2026/12/08\n- 최근 결과: 추 200 g으로 눌렀을 때 패턴이 퍼짐. 온도는 기록 안 함\n- 결정사항: 압력은 접촉 면적 기준으로 계산\n- 다음 작업: 추 무게를 50 g, 100 g으로 낮춰 다시 압착\n- 미확인 해석:\n- 의존 관계: Experiment B와 압력 범위를 맞출지 미정\n","names":["승완","민서"]},{"id":"M2","label":"예시 2: 동기 미팅 (시각 없음)","transcript":"박지민: 자 그럼 역할부터 나누자. 세미나 논문 리뷰 발표 18일이지?\n도윤: 응 18일 목요일 오후.\n승완: 나는 실험 방법 파트 할게.\n박지민: 좋아. 그럼 결과는 도윤이, 결론은 내가.\n도윤: 인트로는? 승완이 같이 하면 되나?\n승완: 어 내가 인트로도 할게.\n박지민: 아 잠깐, 인트로는 그냥 내가 할게. 결론이랑 이어지니까.\n승완: 그래 그럼 인트로는 지민이가.\n도윤: 템플릿은 내가 만들어서 내일까지 단톡에 올릴게.\n박지민: 승완아 방법 파트는 슬라이드 다섯 장 안으로 해줘.\n승완: 오케이.\n도윤: 그리고 Figure 2 원본 그대로 쓰면 너무 작아서 안 보여. 그거 다시 그려야 할 듯.\n박지민: 그건 방법 파트니까 승완이가 해줘.\n승완: 알겠어, 다시 그릴게.\n도윤: 각자 언제까지 할까?\n박지민: 목요일 전날 밤까지 공유 폴더에 올리자. 그러니까 17일 밤.\n승완: 그리고 발표 시간 몇 분인지 교수님께 물어봐야 하지 않아?\n박지민: 아 맞다. 승완이가 메일 좀 보내줘.\n승완: 응 보낼게.\n도윤: 아 그리고 스핀코터 사진도 하나 있으면 좋겠다. 방법 설명할 때.\n박지민: 승완이 실험실 자주 가니까 찍어와. 누가 쓰고 있으면 말고.\n승완: 오케이 비어 있을 때 찍을게.\n도윤: 리허설은 언제 해?\n박지민: 그건 나중에 정하자.\n","me":"승완","records":"","names":["박지민=지민","도윤","승완"]},{"id":"M3a","label":"테스트 A: 랩미팅 (테스트 전용)","transcript":"참석자 1 00:02\n자 필름 쪽부터 봅시다. 하은 씨, 시료는 어떻게 됐어요?\n\n참석자 2 00:07\n아 그거 제가 어제 다 만들어 놨어요. 여섯 개요.\n\n참석자 1 00:12\n그럼 기다릴 거 없네. 서준 씨, 두께 측정 바로 들어가요.\n\n참석자 3 00:17\n네. DEKTAK 예약할게요.\n\n참석자 1 00:20\n이번 주 금요일 안에 잡아요. 여섯 개면 두 시간이면 되죠?\n\n참석자 3 00:26\n네 두 시간으로 잡겠습니다.\n\n참석자 1 00:29\n두께는 아마 200 nm 정도 나올 거예요. 확실하진 않고.\n\n참석자 2 00:34\n교수님, 접촉각도 같이 재야 하나요?\n\n참석자 1 00:38\n접촉각은 이번엔 빼요. 서준 씨 그건 안 해도 돼요.\n\n참석자 3 00:42\n네 접촉각은 빼겠습니다.\n\n참석자 1 00:45\n대신 측정 전에 플라즈마 처리를 먼저 해야 하는데, 서준 씨 그 장비 교육 받았어요?\n\n참석자 3 00:51\n아직 안 받았습니다.\n\n참석자 1 00:53\n그럼 교육부터 신청해요. 하은 씨가 해줄 수 있죠?\n\n참석자 2 00:57\n네 제가 해줄게요. 시간은 나중에 맞춰요.\n\n참석자 1 01:01\n두께 나오면 시료별로 세 군데씩 잰 거 표로 정리해서 다음 미팅 때 보여줘요.\n\n참석자 3 01:08\n네 표로 정리하겠습니다.\n\n참석자 1 01:11\n하은 씨는 논문 초안 2장 고친 거 이번 주에 보내주고.\n\n참석자 2 01:15\n네.\n\n참석자 1 01:16\n나는 학회 등록 내가 할게요.\n\n참석자 3 01:19\n교수님, 그리고 아세톤 다 떨어졌던데요.\n\n참석자 1 01:22\n아 그래요? 서준 씨가 주문 좀 해줘요. 큰 거로 두 병.\n\n참석자 3 01:27\n네 주문하겠습니다.\n\n참석자 1 01:29\n오늘은 이 정도로 하죠.\n","me":"참석자 3","records":"# 필름 두께 실험 (예제, 가상 데이터)\n\n## Status\n- 날짜: 2026/12/10\n- 최근 결과: 스핀코팅 조건 3가지 정함\n- 다음 작업: [대기] DEKTAK 두께 측정 예약 (시료 준비 중)\n- 다음 작업: [대기] 접촉각 측정 (시료 준비 후)\n- 의존 관계: 시료 준비는 하은 담당\n","names":["하은","서준"]},{"id":"M3b","label":"테스트 B: 동기 미팅 (테스트 전용)","transcript":"유진: XRD 얘기부터 하자. 승완아 시료 어떻게 됐어?\n승완: 어제 다 나왔어. 네 개.\n유진: 오 그럼 기다릴 필요 없네. 바로 예약 잡아.\n승완: 응 내가 XRD 예약할게.\n태호: 목요일 오후가 비어 있더라. 그때로 해.\n승완: 그래 목요일 오후로 할게.\n유진: 각도는 2θ 10도에서 80도까지로 하자.\n태호: 피크는 아마 30도 근처에 나올 것 같아. 확실하진 않지만.\n승완: SEM도 같이 찍어야 하나?\n유진: SEM은 이번엔 빼자. 다음 학기에 하자.\n승완: 오케이 SEM은 뺄게.\n태호: 근데 XRD 쓰려면 공동기기원 교육 이수 확인 받아야 하지 않아?\n승완: 아 나 이수했는지 기억이 안 나.\n유진: 그럼 승완이가 공동기기원에 메일로 확인해봐.\n승완: 응 확인해볼게.\n태호: 결과 나오면 그래프는 같은 축 범위로 그려서 단톡에 올려줘.\n승완: 알겠어, 같은 축으로 그릴게.\n유진: 태호는 지난번 Raman 데이터 정리해서 공유해줘.\n태호: 응.\n유진: 나는 다음 주 발표 자료 만들게.\n승완: 아 그리고 시료 홀더가 하나뿐이라 부족해.\n유진: 옆 연구실 조교님한테 하나 빌려와. 승완이가.\n승완: 응 빌려올게.\n유진: 그럼 오늘은 끝.\n","me":"승완","records":"# 분말 XRD 실험 (예제, 가상 데이터)\n\n## Status\n- 날짜: 2026/12/10\n- 최근 결과: 합성 조건 2가지 비교 중\n- 다음 작업: [대기] XRD 예약 (시료 합성 중)\n- 다음 작업: [대기] SEM 측정 (시료 합성 후)\n- 의존 관계: 없음\n","names":["유진","태호","승완"]}];
 // ---- transcript.js ----
 // 녹취록 파싱과 이름 가리기
@@ -225,10 +228,14 @@ function refOf(u) {
   return u.time ?? `L${u.n}`;
 }
 
+// 0→A, 25→Z, 26→AA
+const letterOf = (i) => (i >= 26 ? letterOf(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26));
+
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // names의 항목은 "이름" 또는 "본이름=별명=별명" (같은 사람의 여러 호칭).
-// 같은 사람은 같은 번호를 받고, 별명은 [참석자N 별칭K]로 가린다.
+// 같은 사람은 같은 글자를 받고, 별명은 [이름A 별칭K]로 가린다.
+// 클로바 화자 이름표("참석자 1")와 헷갈리지 않게 숫자 대신 글자를 쓴다.
 function maskNames(text, names) {
   const groups = names
     .map((s) => s.split('=').map((n) => n.trim()).filter(Boolean))
@@ -238,9 +245,10 @@ function maskNames(text, names) {
   let n = 0;
   for (const [main, ...aliases] of groups) {
     if (tagOf.has(main)) continue;
+    const id = letterOf(n);
     n += 1;
-    tagOf.set(main, `[참석자${n}]`);
-    aliases.filter((a) => !tagOf.has(a)).forEach((a, k) => tagOf.set(a, `[참석자${n} 별칭${k + 1}]`));
+    tagOf.set(main, `[이름${id}]`);
+    aliases.filter((a) => !tagOf.has(a)).forEach((a, k) => tagOf.set(a, `[이름${id} 별칭${k + 1}]`));
   }
   const map = {};
   if (!tagOf.size) return { masked: text, map };
@@ -399,6 +407,11 @@ function checkAnswer(data, parsed, me) {
         }
       }
     }
+    // 제안 기한은 미팅에서 나온 값이 아니라서 인용과 대조하지 않는다. 마감이 이미 정해졌으면 제안이 끼면 안 된다.
+    const due = isStr(details.due) ? details.due.trim() : '';
+    if (isStr(t.suggested_due) && t.suggested_due.trim() && due && due !== NOT_APPLICABLE) {
+      warn('SUGGESTION_WITH_DUE', `${label}: 언제까지가 "${due}"로 정해졌는데 제안 기한 "${t.suggested_due}"도 있어요. 미팅에서 정한 마감을 따르세요.`, where);
+    }
   });
 
   const seenTitle = new Map();
@@ -444,6 +457,8 @@ function meetingKey(title, date) {
   return `mt:${String(title).trim()}|${date}`;
 }
 
+const RECORDS_KEY = 'records:v1';
+
 function createStore(backend) {
   const read = (key) => {
     const raw = backend.getItem(key);
@@ -467,6 +482,10 @@ function createStore(backend) {
     clear(key) {
       backend.removeItem(key);
     },
+    // 내 실험 기록(Status/BRIEF)은 미팅과 따로, 사용자가 "기억하기"를 켰을 때만 저장한다.
+    loadRecords: () => backend.getItem(RECORDS_KEY),
+    saveRecords: (text) => backend.setItem(RECORDS_KEY, String(text)),
+    forgetRecords: () => backend.removeItem(RECORDS_KEY),
   };
 }
 
@@ -511,7 +530,8 @@ function toMarkdown(record, { title, date }) {
     lines.push(`- [ ] ${t.title}${t.kind && t.kind !== '새 할 일' ? ` (${t.kind})` : ''}`);
     for (const key of DETAIL_KEYS) {
       const v = t.details?.[key] ?? '';
-      lines.push(`  - ${DETAIL_LABELS[key]}: ${v.trim() ? v : '정해지지 않음'}`);
+      const hint = key === 'due' && !v.trim() && t.suggested_due?.trim() ? ` (제안: ${t.suggested_due.trim()})` : '';
+      lines.push(`  - ${DETAIL_LABELS[key]}: ${v.trim() ? v : '정해지지 않음'}${hint}`);
     }
     if (t.hedge) lines.push(`  - 유보 표현: ${t.hedge}`);
     for (const ev of t.evidence ?? []) lines.push(`  - 근거 [${ev.time}] "${ev.quote}"`);
@@ -604,6 +624,25 @@ function initAuto({ makePrompt, handleAnswer }) {
 }
 
 // ---- ui.js ----
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+
 // 화면 연결 (브라우저 전용). 빌드 결과에서 INSTRUCTIONS, EXAMPLES와 다른 모듈 함수는 전역이다.
 
 const $ = (id) => document.getElementById(id);
@@ -720,7 +759,9 @@ function handleAnswer(raw, aiName) {
 function setWorking(data, warnings) {
   state.data = data;
   state.warnings = warnings;
-  state.tasks = (data.tasks || []).map((t) => ({ ...structuredClone(t), _checked: false }));
+  // 경고 없는 카드는 체크된 채로, 경고 있는 카드만 비워 두어 그것만 확인하면 되게 한다.
+  const flagged = new Set(warnings.filter((w) => w.task != null).map((w) => w.task));
+  state.tasks = (data.tasks || []).map((t, i) => ({ ...structuredClone(t), _checked: !flagged.has(i) }));
   renderResults();
 }
 
@@ -738,6 +779,12 @@ function restoreSaved() {
 }
 
 // ---------- 3. 결과 화면 ----------
+function fitHeight(el) {
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+}
+const fitAllFields = () => document.querySelectorAll('.fields textarea').forEach(fitHeight);
+
 function taskCard(t, i, diff) {
   const warnings = state.warnings.filter((w) => w.task === i);
   const badge = diff?.added.includes(i) ? h('span', { class: 'badge new' }, '새로 생김')
@@ -746,8 +793,9 @@ function taskCard(t, i, diff) {
   const fields = DETAIL_KEYS.flatMap((key) => {
     const v = t.details?.[key] ?? '';
     const undecided = !v.trim();
-    const input = h('input', {
-      type: 'text', value: v,
+    // 폰에서 긴 값이 한 줄로 잘리지 않게, 글 길이만큼 늘어나는 칸으로 둔다.
+    const input = h('textarea', {
+      rows: 1, value: v,
       class: undecided ? 'undecided' : v === NOT_APPLICABLE ? 'na' : '',
       placeholder: '정해지지 않음',
       'aria-label': `${t.title} ${DETAIL_LABELS[key]}`,
@@ -755,7 +803,10 @@ function taskCard(t, i, diff) {
         t.details[key] = e.target.value;
         t.undecided = DETAIL_KEYS.filter((k) => !(t.details[k] ?? '').trim());
         e.target.className = e.target.value.trim() ? (e.target.value === NOT_APPLICABLE ? 'na' : '') : 'undecided';
+        fitHeight(e.target);
       },
+      // 한 줄 값이라 줄바꿈은 받지 않는다(.md 목록이 깨짐).
+      onkeydown: (e) => { if (e.key === 'Enter') e.preventDefault(); },
     });
     return [h('span', { class: 'k' }, DETAIL_LABELS[key]), input];
   });
@@ -769,6 +820,7 @@ function taskCard(t, i, diff) {
       badge,
     ),
     h('div', { class: 'fields' }, fields),
+    !(t.details?.due ?? '').trim() && t.suggested_due?.trim() ? h('p', { class: 'suggest' }, `제안: ${t.suggested_due.trim()} — 미팅에서 정한 마감이 아니라 AI의 제안이에요`) : null,
     t.hedge ? h('p', { class: 'hedge' }, `유보 표현: "${t.hedge}"`) : null,
     h('ul', { class: 'evidence' }, (t.evidence || []).map((ev) => h('li', {}, h('span', { class: 't' }, ev.time), `"${ev.quote}"`))),
     h('div', { class: 'card-foot' },
@@ -799,6 +851,12 @@ function renderResults() {
   }
 
   root.append(h('h2', {}, `내 할 일 ${state.tasks.length}개`));
+  const toReview = new Set(state.warnings.filter((w) => w.task != null).map((w) => w.task)).size;
+  if (state.tasks.length) {
+    root.append(h('p', { id: 'review-summary', class: 'hint' }, toReview
+      ? `확인할 카드 ${toReview}개: 경고가 붙은 카드만 체크를 비워 두었어요. 나머지는 체크된 채라 내 일이 아닌 것만 체크를 풀면 됩니다.`
+      : '확인할 카드 0개: 모든 카드가 체크된 채예요. 내 일이 아닌 것만 체크를 풀고 [승인본 저장]을 누르세요.'));
+  }
   if (!state.tasks.length) root.append(h('p', { class: 'empty' }, 'AI가 내 할 일을 찾지 못했어요. "나"를 제대로 골랐는지 확인해 주세요.'));
   state.tasks.forEach((t, i) => root.append(taskCard(t, i, diff)));
 
@@ -831,6 +889,7 @@ function renderResults() {
     h('button', { class: 'danger', onclick: clearMeeting }, '이 미팅 데이터 지우기'),
   ));
   if (rec.approved) root.append(approvedBox(rec));
+  fitAllFields();
 }
 
 function approvedBox(rec) {
@@ -873,6 +932,23 @@ function clearMeeting() {
   renderResults();
 }
 
+// 내 실험 기록 기억하기. 사용자가 직접 고칠 때만 저장하고, 예시를 불러와 칸이 바뀐 것은 저장하지 않는다.
+function initRememberRecords() {
+  const box = $('remember-records');
+  const field = $('records');
+  const saved = store.loadRecords();
+  if (saved != null) {
+    field.value = saved;
+    box.checked = true;
+    field.closest('details').open = true;
+  }
+  field.addEventListener('input', () => { if (box.checked) store.saveRecords(field.value); });
+  box.addEventListener('change', () => {
+    if (box.checked) store.saveRecords(field.value);
+    else store.forgetRecords();
+  });
+}
+
 // ---------- 연결 ----------
 function selectTab(which) {
   for (const t of ['copy', 'auto']) {
@@ -886,6 +962,7 @@ function init() {
   $('m-date').value = new Date().toISOString().slice(0, 10);
   $('example').addEventListener('change', (e) => loadExample(e.target.value));
   $('transcript').addEventListener('input', () => refreshSpeakers());
+  initRememberRecords();
   $('me').addEventListener('change', restoreSaved);
   $('m-title').addEventListener('change', restoreSaved);
   $('m-date').addEventListener('change', restoreSaved);
@@ -897,15 +974,28 @@ function init() {
     refreshSpeakers();
   });
   $('copy-prompt').addEventListener('click', async () => {
+    const fb = $('prompt-fallback');
+    fb.hidden = true;
+    let prompt;
     try {
-      const prompt = makePrompt();
-      await navigator.clipboard.writeText(prompt);
-      $('copy-status').className = 'status ok';
-      $('copy-status').textContent = `복사했어요 (${prompt.length.toLocaleString()}자). 이제 AI 대화창에 붙여넣으세요.`;
+      prompt = makePrompt();
     } catch (err) {
       $('copy-status').className = 'status';
       $('copy-status').textContent = err.message;
+      return;
     }
+    if (await copyText(prompt)) {
+      $('copy-status').className = 'status ok';
+      $('copy-status').textContent = `복사했어요 (${prompt.length.toLocaleString()}자). 이제 AI 대화창에 붙여넣으세요.`;
+      return;
+    }
+    // 브라우저가 복사를 막으면(창이 포커스를 잃었을 때 등) 직접 복사할 칸을 연다.
+    fb.value = prompt;
+    fb.hidden = false;
+    fb.focus();
+    fb.select();
+    $('copy-status').className = 'status';
+    $('copy-status').textContent = '브라우저가 자동 복사를 막았어요. 아래 칸이 선택되어 있으니 Ctrl+C(휴대폰은 길게 눌러 복사)로 직접 복사하세요. [프롬프트 복사]를 한 번 더 눌러도 됩니다.';
   });
   $('check-answer').addEventListener('click', () => {
     if (!$('answer').value.trim()) {
@@ -917,6 +1007,7 @@ function init() {
   $('tab-copy').addEventListener('click', () => selectTab('copy'));
   $('tab-auto').addEventListener('click', () => selectTab('auto'));
   if (typeof initAuto === 'function') initAuto({ makePrompt, handleAnswer });
+  window.addEventListener('resize', fitAllFields);
   renderResults();
 }
 

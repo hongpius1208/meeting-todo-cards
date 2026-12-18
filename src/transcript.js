@@ -58,10 +58,14 @@ export function refOf(u) {
   return u.time ?? `L${u.n}`;
 }
 
+// 0→A, 25→Z, 26→AA
+const letterOf = (i) => (i >= 26 ? letterOf(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26));
+
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // names의 항목은 "이름" 또는 "본이름=별명=별명" (같은 사람의 여러 호칭).
-// 같은 사람은 같은 번호를 받고, 별명은 [참석자N 별칭K]로 가린다.
+// 같은 사람은 같은 글자를 받고, 별명은 [이름A 별칭K]로 가린다.
+// 클로바 화자 이름표("참석자 1")와 헷갈리지 않게 숫자 대신 글자를 쓴다.
 export function maskNames(text, names) {
   const groups = names
     .map((s) => s.split('=').map((n) => n.trim()).filter(Boolean))
@@ -71,9 +75,10 @@ export function maskNames(text, names) {
   let n = 0;
   for (const [main, ...aliases] of groups) {
     if (tagOf.has(main)) continue;
+    const id = letterOf(n);
     n += 1;
-    tagOf.set(main, `[참석자${n}]`);
-    aliases.filter((a) => !tagOf.has(a)).forEach((a, k) => tagOf.set(a, `[참석자${n} 별칭${k + 1}]`));
+    tagOf.set(main, `[이름${id}]`);
+    aliases.filter((a) => !tagOf.has(a)).forEach((a, k) => tagOf.set(a, `[이름${id} 별칭${k + 1}]`));
   }
   const map = {};
   if (!tagOf.size) return { masked: text, map };

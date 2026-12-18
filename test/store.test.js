@@ -84,3 +84,25 @@ test('retitled card with the same evidence is changed, not removed plus added', 
   assert.deepEqual(d.added.map((t) => t.title), ['Figure 2']);
   assert.deepEqual(d.removed.map((t) => t.title), ['사진']);
 });
+
+test('markdown shows suggested due apart from meeting due', () => {
+  const store = createStore(memoryBackend());
+  store.approve(KEY, [task('메일', '', { suggested_due: '이번 주 금요일' }), task('슬라이드', '17일 밤', { suggested_due: '무시' })]);
+  const md = toMarkdown(store.load(KEY), { title: 't', date: 'd' });
+  assert.match(md, /언제까지: 정해지지 않음 \(제안: 이번 주 금요일\)/);
+  assert.match(md, /언제까지: 17일 밤\n/);
+  assert.doesNotMatch(md, /무시/);
+});
+
+test('records are remembered apart from meetings and can be forgotten', () => {
+  const backend = memoryBackend();
+  const store = createStore(backend);
+  assert.equal(store.loadRecords(), null);
+  store.saveRecords('## Status\n- 다음 작업: LFA');
+  store.saveGenerated(KEY, { tasks: [] }, 'Claude');
+  assert.equal(createStore(backend).loadRecords(), '## Status\n- 다음 작업: LFA');
+  store.clear(KEY);
+  assert.equal(store.loadRecords(), '## Status\n- 다음 작업: LFA');
+  store.forgetRecords();
+  assert.equal(store.loadRecords(), null);
+});

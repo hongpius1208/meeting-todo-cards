@@ -1,3 +1,22 @@
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+
 // 화면 연결 (브라우저 전용). 빌드 결과에서 INSTRUCTIONS, EXAMPLES와 다른 모듈 함수는 전역이다.
 
 const $ = (id) => document.getElementById(id);
@@ -114,7 +133,9 @@ function handleAnswer(raw, aiName) {
 function setWorking(data, warnings) {
   state.data = data;
   state.warnings = warnings;
-  state.tasks = (data.tasks || []).map((t) => ({ ...structuredClone(t), _checked: false }));
+  // 경고 없는 카드는 체크된 채로, 경고 있는 카드만 비워 두어 그것만 확인하면 되게 한다.
+  const flagged = new Set(warnings.filter((w) => w.task != null).map((w) => w.task));
+  state.tasks = (data.tasks || []).map((t, i) => ({ ...structuredClone(t), _checked: !flagged.has(i) }));
   renderResults();
 }
 
@@ -132,6 +153,12 @@ function restoreSaved() {
 }
 
 // ---------- 3. 결과 화면 ----------
+function fitHeight(el) {
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+}
+const fitAllFields = () => document.querySelectorAll('.fields textarea').forEach(fitHeight);
+
 function taskCard(t, i, diff) {
   const warnings = state.warnings.filter((w) => w.task === i);
   const badge = diff?.added.includes(i) ? h('span', { class: 'badge new' }, '새로 생김')
@@ -140,8 +167,9 @@ function taskCard(t, i, diff) {
   const fields = DETAIL_KEYS.flatMap((key) => {
     const v = t.details?.[key] ?? '';
     const undecided = !v.trim();
-    const input = h('input', {
-      type: 'text', value: v,
+    // 폰에서 긴 값이 한 줄로 잘리지 않게, 글 길이만큼 늘어나는 칸으로 둔다.
+    const input = h('textarea', {
+      rows: 1, value: v,
       class: undecided ? 'undecided' : v === NOT_APPLICABLE ? 'na' : '',
       placeholder: '정해지지 않음',
       'aria-label': `${t.title} ${DETAIL_LABELS[key]}`,
@@ -149,7 +177,10 @@ function taskCard(t, i, diff) {
         t.details[key] = e.target.value;
         t.undecided = DETAIL_KEYS.filter((k) => !(t.details[k] ?? '').trim());
         e.target.className = e.target.value.trim() ? (e.target.value === NOT_APPLICABLE ? 'na' : '') : 'undecided';
+        fitHeight(e.target);
       },
+      // 한 줄 값이라 줄바꿈은 받지 않는다(.md 목록이 깨짐).
+      onkeydown: (e) => { if (e.key === 'Enter') e.preventDefault(); },
     });
     return [h('span', { class: 'k' }, DETAIL_LABELS[key]), input];
   });
@@ -163,6 +194,7 @@ function taskCard(t, i, diff) {
       badge,
     ),
     h('div', { class: 'fields' }, fields),
+    !(t.details?.due ?? '').trim() && t.suggested_due?.trim() ? h('p', { class: 'suggest' }, `제안: ${t.suggested_due.trim()} — 미팅에서 정한 마감이 아니라 AI의 제안이에요`) : null,
     t.hedge ? h('p', { class: 'hedge' }, `유보 표현: "${t.hedge}"`) : null,
     h('ul', { class: 'evidence' }, (t.evidence || []).map((ev) => h('li', {}, h('span', { class: 't' }, ev.time), `"${ev.quote}"`))),
     h('div', { class: 'card-foot' },
@@ -193,6 +225,12 @@ function renderResults() {
   }
 
   root.append(h('h2', {}, `내 할 일 ${state.tasks.length}개`));
+  const toReview = new Set(state.warnings.filter((w) => w.task != null).map((w) => w.task)).size;
+  if (state.tasks.length) {
+    root.append(h('p', { id: 'review-summary', class: 'hint' }, toReview
+      ? `확인할 카드 ${toReview}개: 경고가 붙은 카드만 체크를 비워 두었어요. 나머지는 체크된 채라 내 일이 아닌 것만 체크를 풀면 됩니다.`
+      : '확인할 카드 0개: 모든 카드가 체크된 채예요. 내 일이 아닌 것만 체크를 풀고 [승인본 저장]을 누르세요.'));
+  }
   if (!state.tasks.length) root.append(h('p', { class: 'empty' }, 'AI가 내 할 일을 찾지 못했어요. "나"를 제대로 골랐는지 확인해 주세요.'));
   state.tasks.forEach((t, i) => root.append(taskCard(t, i, diff)));
 
@@ -225,6 +263,7 @@ function renderResults() {
     h('button', { class: 'danger', onclick: clearMeeting }, '이 미팅 데이터 지우기'),
   ));
   if (rec.approved) root.append(approvedBox(rec));
+  fitAllFields();
 }
 
 function approvedBox(rec) {
@@ -267,6 +306,23 @@ function clearMeeting() {
   renderResults();
 }
 
+// 내 실험 기록 기억하기. 사용자가 직접 고칠 때만 저장하고, 예시를 불러와 칸이 바뀐 것은 저장하지 않는다.
+function initRememberRecords() {
+  const box = $('remember-records');
+  const field = $('records');
+  const saved = store.loadRecords();
+  if (saved != null) {
+    field.value = saved;
+    box.checked = true;
+    field.closest('details').open = true;
+  }
+  field.addEventListener('input', () => { if (box.checked) store.saveRecords(field.value); });
+  box.addEventListener('change', () => {
+    if (box.checked) store.saveRecords(field.value);
+    else store.forgetRecords();
+  });
+}
+
 // ---------- 연결 ----------
 function selectTab(which) {
   for (const t of ['copy', 'auto']) {
@@ -280,6 +336,7 @@ function init() {
   $('m-date').value = new Date().toISOString().slice(0, 10);
   $('example').addEventListener('change', (e) => loadExample(e.target.value));
   $('transcript').addEventListener('input', () => refreshSpeakers());
+  initRememberRecords();
   $('me').addEventListener('change', restoreSaved);
   $('m-title').addEventListener('change', restoreSaved);
   $('m-date').addEventListener('change', restoreSaved);
@@ -291,15 +348,28 @@ function init() {
     refreshSpeakers();
   });
   $('copy-prompt').addEventListener('click', async () => {
+    const fb = $('prompt-fallback');
+    fb.hidden = true;
+    let prompt;
     try {
-      const prompt = makePrompt();
-      await navigator.clipboard.writeText(prompt);
-      $('copy-status').className = 'status ok';
-      $('copy-status').textContent = `복사했어요 (${prompt.length.toLocaleString()}자). 이제 AI 대화창에 붙여넣으세요.`;
+      prompt = makePrompt();
     } catch (err) {
       $('copy-status').className = 'status';
       $('copy-status').textContent = err.message;
+      return;
     }
+    if (await copyText(prompt)) {
+      $('copy-status').className = 'status ok';
+      $('copy-status').textContent = `복사했어요 (${prompt.length.toLocaleString()}자). 이제 AI 대화창에 붙여넣으세요.`;
+      return;
+    }
+    // 브라우저가 복사를 막으면(창이 포커스를 잃었을 때 등) 직접 복사할 칸을 연다.
+    fb.value = prompt;
+    fb.hidden = false;
+    fb.focus();
+    fb.select();
+    $('copy-status').className = 'status';
+    $('copy-status').textContent = '브라우저가 자동 복사를 막았어요. 아래 칸이 선택되어 있으니 Ctrl+C(휴대폰은 길게 눌러 복사)로 직접 복사하세요. [프롬프트 복사]를 한 번 더 눌러도 됩니다.';
   });
   $('check-answer').addEventListener('click', () => {
     if (!$('answer').value.trim()) {
@@ -311,6 +381,7 @@ function init() {
   $('tab-copy').addEventListener('click', () => selectTab('copy'));
   $('tab-auto').addEventListener('click', () => selectTab('auto'));
   if (typeof initAuto === 'function') initAuto({ makePrompt, handleAnswer });
+  window.addEventListener('resize', fitAllFields);
   renderResults();
 }
 

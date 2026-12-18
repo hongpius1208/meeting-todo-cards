@@ -74,9 +74,16 @@ const fixture = readFileSync(fixturePath, 'utf8');
 await evaluate(`document.getElementById('answer').value = ${JSON.stringify(fixture)}; document.getElementById('ai-name').value = 'Claude'; document.getElementById('check-answer').click(); true`);
 await sleep(200);
 const cards = await evaluate(`document.querySelectorAll('.card').length`);
-const undecided = await evaluate(`[...document.querySelectorAll('.fields input.undecided')].map(i => i.getAttribute('aria-label'))`);
+const undecided = await evaluate(`[...document.querySelectorAll('.fields .undecided')].map(i => i.getAttribute('aria-label'))`);
 check('3. 정상 답 → 카드 표시, 빈 칸 정해지지 않음', cards === 2 && undecided.length === 1, `카드 ${cards}, 노란 칸 ${undecided.join(', ')}`);
 await shot('3-cards.png');
+
+// 9. 경고 없는 카드는 미리 체크, 경고 있는 카드만 비움 + 제안 기한 표시 (1차 테스터 2: 확인이 귀찮음, 추천 기간)
+const flagged = fixture.replace('"due": "17일 밤"', '"due": "18일 밤"').replace('"undecided": ["due"],', '"undecided": ["due"], "suggested_due": "16일 (슬라이드 전에)",');
+await evaluate(`document.getElementById('answer').value = ${JSON.stringify(flagged)}; document.getElementById('check-answer').click(); true`);
+await sleep(200);
+const pre = await evaluate(`({ checked: [...document.querySelectorAll('.card .card-head input[type=checkbox]')].map(c => c.checked), summary: document.getElementById('review-summary')?.textContent || '', suggest: document.querySelector('.card .suggest')?.textContent || '' })`);
+check('9. 경고 카드만 체크 비움 + 제안 기한', pre.checked.join() === 'false,true' && /확인할 카드 1개/.test(pre.summary) && /제안: 16일/.test(pre.suggest), `${pre.checked.join()} / ${pre.summary} / ${pre.suggest}`);
 
 // 4. 엉터리 답
 await evaluate(`document.getElementById('answer').value = '그냥 문장입니다'; document.getElementById('check-answer').click(); true`);
@@ -87,7 +94,7 @@ check('4. 엉터리 답 → 오류 표시', /JSON을 읽지 못했어요/.test(e
 // 5. 승인 → 재생성 → 승인본 유지, 배지
 await evaluate(`document.getElementById('answer').value = ${JSON.stringify(fixture)}; document.getElementById('check-answer').click(); true`);
 await sleep(100);
-await evaluate(`const cb = document.querySelector('.card .card-head input[type=checkbox]'); cb.checked = true; cb.dispatchEvent(new Event('change')); [...document.querySelectorAll('.results button')].find(b => b.textContent === '승인본 저장').click(); true`);
+await evaluate(`document.querySelectorAll('.card .card-head input[type=checkbox]').forEach(c => { c.checked = false; c.dispatchEvent(new Event('change')); }); const cb = document.querySelector('.card .card-head input[type=checkbox]'); cb.checked = true; cb.dispatchEvent(new Event('change')); [...document.querySelectorAll('.results button')].find(b => b.textContent === '승인본 저장').click(); true`);
 await sleep(100);
 const regenerated = fixture.replace('"due": "17일 밤"', '"due": "17일 밤까지"').replace('교수님께 발표 시간 문의 메일', '교수님께 발표 시간 확인 메일');
 await evaluate(`document.getElementById('answer').value = ${JSON.stringify(regenerated)}; document.getElementById('ai-name').value = 'ChatGPT'; document.getElementById('check-answer').click(); true`);
@@ -103,7 +110,28 @@ await sleep(100);
 const md = await evaluate(`window.__blobs.length ? window.__blobs.at(-1).text() : ''`);
 check('6. .md 내보내기 = 승인본만', md.includes('- [ ] 실험 방법 파트 슬라이드') && md.includes('언제까지: 17일 밤') && !md.includes('발표 시간'), md.split('\n')[0]);
 
+// 8. 클립보드가 막히면 직접 복사할 칸이 열림 (1차 테스터 1: 처음 복사가 안 됨)
+await evaluate(`navigator.clipboard.writeText = async () => { throw new Error('Document is not focused.'); }; document.execCommand = () => false; document.getElementById('copy-prompt').click(); true`);
+await sleep(300);
+const fb = await evaluate(`({ shown: !document.getElementById('prompt-fallback').hidden, len: document.getElementById('prompt-fallback').value.length, msg: document.getElementById('copy-status').textContent })`);
+check('8. 복사 실패 → 직접 복사 칸 표시', fb.shown && fb.len > 100 && /직접 복사/.test(fb.msg) && !/Document/.test(fb.msg), fb.msg.slice(0, 40));
+
 // 7. 네트워크
+// 10. 실험 기록 기억하기: 켜면 새로 열어도 남고, 끄면 지워짐 (폰에서 매번 붙여넣지 않게)
+await evaluate(`const r = document.getElementById('records'); r.value = '## Status\\n- 다음 작업: LFA 시료'; r.dispatchEvent(new Event('input')); const c = document.getElementById('remember-records'); c.checked = true; c.dispatchEvent(new Event('change')); true`);
+await send('Page.reload');
+await sleep(1200);
+const kept = await evaluate(`({ v: document.getElementById('records').value, on: document.getElementById('remember-records').checked, open: document.getElementById('records').closest('details').open })`);
+await evaluate(`const s = document.getElementById('example'); s.value = 'M3a'; s.dispatchEvent(new Event('change')); true`);
+await send('Page.reload');
+await sleep(1200);
+const afterExample = await evaluate(`document.getElementById('records').value`);
+await evaluate(`const c = document.getElementById('remember-records'); c.checked = false; c.dispatchEvent(new Event('change')); true`);
+await send('Page.reload');
+await sleep(1200);
+const gone = await evaluate(`document.getElementById('records').value`);
+check('10. 실험 기록 기억하기', kept.v.includes('LFA 시료') && kept.on && kept.open && afterExample.includes('LFA 시료') && gone === '', `유지 ${kept.on}/${kept.open}, 예시 뒤 ${afterExample.slice(0, 20)}, 끈 뒤 "${gone}"`);
+
 const external = requests.filter((u) => !u.startsWith('file:') && !u.startsWith('blob:') && !u.startsWith('data:') && u !== 'about:blank');
 check('7. 복사 모드 네트워크 요청 0건', external.length === 0, external.join(', '));
 check('콘솔 오류 없음', consoleErrors.length === 0, consoleErrors.join(' | '));
@@ -111,6 +139,16 @@ check('콘솔 오류 없음', consoleErrors.length === 0, consoleErrors.join(' |
 // 모바일 폭 스크린숏
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 await sleep(200);
+
+// 11. 폰 폭에서 긴 세부 칸이 잘리지 않음 (실사용 시험: 긴 칸이 한 줄로 잘림)
+const longText = '목요일 오후 XRD 예약 전에 시료 두 개를 건조기에서 꺼내 무게를 재고, 결과를 표로 정리해 선배에게 보내기';
+await evaluate(`const s = document.getElementById('example'); s.value = 'M2'; s.dispatchEvent(new Event('change')); document.getElementById('copy-prompt').click(); true`);
+await sleep(300);
+const longAnswer = fixture.replace('"due": "17일 밤"', `"due": ${JSON.stringify(longText)}`);
+await evaluate(`document.getElementById('answer').value = ${JSON.stringify(longAnswer)}; document.getElementById('check-answer').click(); true`);
+await sleep(300);
+const fit = await evaluate(`(() => { const f = [...document.querySelectorAll('.fields [aria-label]')].find(e => e.value.startsWith('목요일 오후 XRD')); if (!f) return { found: false }; f.scrollIntoView(); return { found: true, tag: f.tagName, sh: f.scrollHeight, ch: f.clientHeight, sw: f.scrollWidth, cw: f.clientWidth }; })()`);
+check('11. 폰 폭에서 긴 칸이 다 보임', fit.found && fit.sh <= fit.ch + 2 && fit.sw <= fit.cw + 2, JSON.stringify(fit));
 await shot('mobile.png');
 
 console.log(results.join('\n'));
