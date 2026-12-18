@@ -109,6 +109,26 @@ test('bad stage', () => {
   assert.equal(e.conflict, 0);
 });
 
+test('valid stage followed by a note in parentheses is accepted', () => {
+  const r = check((d) => {
+    d.conflicts.push({
+      record: '기록', meeting: { time: 'L3', quote: '나는 실험 방법 파트 할게.' },
+      stage_record: '시료 준비 (준비 중)', stage_meeting: '시료 준비 (6개 다 만들어 놨다고 말함. 시료 도착은 말하지 않음)', question: '확인?',
+    });
+  });
+  assert.equal(r.errors.filter((i) => i.code === 'BAD_STAGE').length, 0);
+});
+
+test('unknown stage with a note is still an error', () => {
+  const r = check((d) => {
+    d.conflicts.push({
+      record: '기록', meeting: { time: 'L3', quote: '나는 실험 방법 파트 할게.' },
+      stage_record: '분석중 (메모)', stage_meeting: '시료 준비중', question: '확인?',
+    });
+  });
+  assert.equal(r.errors.filter((i) => i.code === 'BAD_STAGE').length, 2);
+});
+
 test('messages are korean', () => {
   const r = check((d) => { d.tasks[0].title = '...'; });
   assert.match(r.errors[0].message, /[가-힣]/);

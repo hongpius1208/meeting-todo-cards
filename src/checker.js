@@ -136,7 +136,9 @@ export function checkAnswer(data, parsed, me) {
     if (!isStr(c?.record) || !isStr(c?.question)) err('MISSING_FIELD', `${label}: 기록 내용이나 확인 질문이 빠졌어요.`, where);
     checkEvidence(c?.meeting, where, label);
     for (const key of ['stage_record', 'stage_meeting']) {
-      if (!STAGES.includes(c?.[key])) err('BAD_STAGE', `${label}: 단계 "${c?.[key]}"는 ${STAGES.join(' / ')} 중 하나여야 해요.`, where);
+      // AI가 단계 뒤에 괄호 설명을 붙이는 일이 잦다(실사용). 앞이 다섯 단계 중 하나면 받는다.
+      const v = isStr(c?.[key]) ? c[key].trim() : '';
+      if (!STAGES.some((st) => v === st || v.startsWith(`${st} (`))) err('BAD_STAGE', `${label}: 단계 "${c?.[key]}"는 ${STAGES.join(' / ')} 중 하나여야 해요.`, where);
     }
   });
 
