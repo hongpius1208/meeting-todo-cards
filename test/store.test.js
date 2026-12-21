@@ -55,13 +55,13 @@ test('markdown uses approved only and marks undecided', () => {
   assert.match(md, /언제까지: 정해지지 않음/);
   assert.match(md, /\[L3\] "나는 실험 방법 파트 할게\."/);
   assert.match(md, /생성: .+ \(Claude\)/);
-  assert.match(md, /승인: /);
+  assert.match(md, /확정: /);
 });
 
 test('markdown without approval says so', () => {
   const store = createStore(memoryBackend());
   store.saveGenerated(KEY, { tasks: [task('메일')] }, 'Claude');
-  assert.match(toMarkdown(store.load(KEY), { title: 't', date: 'd' }), /승인본이 없어요/);
+  assert.match(toMarkdown(store.load(KEY), { title: 't', date: 'd' }), /확정한 할 일이 없어요/);
 });
 
 test('clear removes both', () => {
@@ -105,4 +105,12 @@ test('records are remembered apart from meetings and can be forgotten', () => {
   assert.equal(store.loadRecords(), '## Status\n- 다음 작업: LFA');
   store.forgetRecords();
   assert.equal(store.loadRecords(), null);
+});
+
+test('markdown labels uncertain words in plain language', () => {
+  const store = createStore(memoryBackend());
+  store.approve(KEY, [task('측정', '금요일', { hedge: '아마 200 nm' })]);
+  const md = toMarkdown(store.load(KEY), { title: 't', date: 'd' });
+  assert.match(md, /확실하지 않은 말: 아마 200 nm/);
+  assert.doesNotMatch(md, /유보/);
 });

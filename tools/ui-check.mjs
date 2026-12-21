@@ -78,12 +78,25 @@ const undecided = await evaluate(`[...document.querySelectorAll('.fields .undeci
 check('3. 정상 답 → 카드 표시, 빈 칸 정해지지 않음', cards === 2 && undecided.length === 1, `카드 ${cards}, 노란 칸 ${undecided.join(', ')}`);
 await shot('3-cards.png');
 
+// 12. 읽기 쉬운 카드 (1차 테스터 3: 어렵고 가독성이 없음): 해당 없음 줄은 숨기고, 근거는 접고, 쉬운 말
+const easy = await evaluate(`({
+  naVisible: [...document.querySelectorAll('.fields textarea.na')].filter(e => e.offsetParent).length,
+  naTotal: document.querySelectorAll('.fields textarea.na').length,
+  toggle: document.querySelector('.card .show-na')?.textContent || '',
+  evClosed: [...document.querySelectorAll('.card details.evidence-box')].every(d => !d.open) && document.querySelectorAll('.card details.evidence-box').length === 2,
+  heads: [...document.querySelectorAll('.results h2')].map(e => e.textContent).join(' / '),
+  hint: document.querySelector('.card-foot .hint')?.textContent || '',
+})`);
+await evaluate(`document.querySelector('.card .show-na')?.click(); true`);
+const naShown = await evaluate(`[...document.querySelectorAll('.fields textarea.na')].filter(e => e.offsetParent).length`);
+check('12. 해당 없음 숨김, 근거 접힘, 쉬운 말', easy.naTotal > 0 && easy.naVisible === 0 && naShown > 0 && /해당 없음/.test(easy.toggle) && easy.evClosed && /남이 먼저/.test(easy.heads) && !/선행조건|승인본/.test(easy.heads + easy.hint), JSON.stringify({ ...easy, naShown }));
+
 // 9. 경고 없는 카드는 미리 체크, 경고 있는 카드만 비움 + 제안 기한 표시 (1차 테스터 2: 확인이 귀찮음, 추천 기간)
 const flagged = fixture.replace('"due": "17일 밤"', '"due": "18일 밤"').replace('"undecided": ["due"],', '"undecided": ["due"], "suggested_due": "16일 (슬라이드 전에)",');
 await evaluate(`document.getElementById('answer').value = ${JSON.stringify(flagged)}; document.getElementById('check-answer').click(); true`);
 await sleep(200);
 const pre = await evaluate(`({ checked: [...document.querySelectorAll('.card .card-head input[type=checkbox]')].map(c => c.checked), summary: document.getElementById('review-summary')?.textContent || '', suggest: document.querySelector('.card .suggest')?.textContent || '' })`);
-check('9. 경고 카드만 체크 비움 + 제안 기한', pre.checked.join() === 'false,true' && /확인할 카드 1개/.test(pre.summary) && /제안: 16일/.test(pre.suggest), `${pre.checked.join()} / ${pre.summary} / ${pre.suggest}`);
+check('9. 경고 카드만 체크 비움 + 제안 기한', pre.checked.join() === 'false,true' && /확인할 카드 1개/.test(pre.summary) && /AI 제안 마감: 16일/.test(pre.suggest), `${pre.checked.join()} / ${pre.summary} / ${pre.suggest}`);
 
 // 4. 엉터리 답
 await evaluate(`document.getElementById('answer').value = '그냥 문장입니다'; document.getElementById('check-answer').click(); true`);
@@ -94,18 +107,18 @@ check('4. 엉터리 답 → 오류 표시', /JSON을 읽지 못했어요/.test(e
 // 5. 승인 → 재생성 → 승인본 유지, 배지
 await evaluate(`document.getElementById('answer').value = ${JSON.stringify(fixture)}; document.getElementById('check-answer').click(); true`);
 await sleep(100);
-await evaluate(`document.querySelectorAll('.card .card-head input[type=checkbox]').forEach(c => { c.checked = false; c.dispatchEvent(new Event('change')); }); const cb = document.querySelector('.card .card-head input[type=checkbox]'); cb.checked = true; cb.dispatchEvent(new Event('change')); [...document.querySelectorAll('.results button')].find(b => b.textContent === '승인본 저장').click(); true`);
+await evaluate(`document.querySelectorAll('.card .card-head input[type=checkbox]').forEach(c => { c.checked = false; c.dispatchEvent(new Event('change')); }); const cb = document.querySelector('.card .card-head input[type=checkbox]'); cb.checked = true; cb.dispatchEvent(new Event('change')); [...document.querySelectorAll('.results button')].find(b => b.textContent === '확정하기').click(); true`);
 await sleep(100);
 const regenerated = fixture.replace('"due": "17일 밤"', '"due": "17일 밤까지"').replace('교수님께 발표 시간 문의 메일', '교수님께 발표 시간 확인 메일');
 await evaluate(`document.getElementById('answer').value = ${JSON.stringify(regenerated)}; document.getElementById('ai-name').value = 'ChatGPT'; document.getElementById('check-answer').click(); true`);
 await sleep(200);
 const approvedText = await evaluate(`document.querySelector('.approved-box')?.innerText || ''`);
 const badges = await evaluate(`[...document.querySelectorAll('.badge')].map(b => b.textContent)`);
-check('5. 재생성 후 승인본 유지 + 배지', approvedText.includes('실험 방법 파트 슬라이드') && badges.includes('승인본과 다름') && badges.includes('새로 생김'), `배지 ${badges.join(', ')}`);
+check('5. 재생성 후 승인본 유지 + 배지', approvedText.includes('실험 방법 파트 슬라이드') && badges.includes('확정한 것과 다름') && badges.includes('새로 생김'), `배지 ${badges.join(', ')}`);
 await shot('5-regenerated.png');
 
 // 6. 내보내기
-await evaluate(`[...document.querySelectorAll('.results button')].find(b => b.textContent.startsWith('승인본 .md')).click(); true`);
+await evaluate(`[...document.querySelectorAll('.results button')].find(b => b.textContent.startsWith('.md로 내보내기')).click(); true`);
 await sleep(100);
 const md = await evaluate(`window.__blobs.length ? window.__blobs.at(-1).text() : ''`);
 check('6. .md 내보내기 = 승인본만', md.includes('- [ ] 실험 방법 파트 슬라이드') && md.includes('언제까지: 17일 밤') && !md.includes('발표 시간'), md.split('\n')[0]);

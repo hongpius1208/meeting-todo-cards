@@ -157,13 +157,14 @@ function fitHeight(el) {
   el.style.height = 'auto';
   el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
 }
-const fitAllFields = () => document.querySelectorAll('.fields textarea').forEach(fitHeight);
+const fitAllFields = () => document.querySelectorAll('.fields textarea, .card-head textarea.title').forEach(fitHeight);
 
 function taskCard(t, i, diff) {
   const warnings = state.warnings.filter((w) => w.task === i);
   const badge = diff?.added.includes(i) ? h('span', { class: 'badge new' }, '새로 생김')
-    : diff?.changed.includes(i) ? h('span', { class: 'badge changed' }, '승인본과 다름') : null;
+    : diff?.changed.includes(i) ? h('span', { class: 'badge changed' }, '확정한 것과 다름') : null;
 
+  const naKeys = [];
   const fields = DETAIL_KEYS.flatMap((key) => {
     const v = t.details?.[key] ?? '';
     const undecided = !v.trim();
@@ -182,23 +183,33 @@ function taskCard(t, i, diff) {
       // 한 줄 값이라 줄바꿈은 받지 않는다(.md 목록이 깨짐).
       onkeydown: (e) => { if (e.key === 'Enter') e.preventDefault(); },
     });
-    return [h('span', { class: 'k' }, DETAIL_LABELS[key]), input];
+    // "해당 없음" 줄은 처음엔 숨겨서 정해야 할 칸만 보이게 한다 (1차 테스터 3: 가독성).
+    const na = v === NOT_APPLICABLE;
+    if (na) naKeys.push(key);
+    return [h('span', { class: `k${na ? ' na-row' : ''}` }, DETAIL_LABELS[key]), na ? (input.classList.add('na-row'), input) : input];
   });
+  const fieldBox = h('div', { class: 'fields' }, fields);
+  const showNa = naKeys.length ? h('button', { class: 'show-na link', onclick: (e) => { fieldBox.classList.add('show-all'); e.target.remove(); fitAllFields(); } },
+    `해당 없음 ${naKeys.length}칸 보기 (${naKeys.map((k) => DETAIL_LABELS[k]).join(', ')})`) : null;
 
   return h('article', { class: `card${t._checked ? ' approved' : ''}` },
     warnings.length ? h('ul', { class: 'issues' }, warnings.map((w) => h('li', { class: 'warn' }, w.message))) : null,
     h('div', { class: 'card-head' },
-      h('input', { type: 'checkbox', checked: t._checked, 'aria-label': `${t.title} 승인`, onchange: (e) => { t._checked = e.target.checked; e.target.closest('.card').classList.toggle('approved', t._checked); } }),
-      h('input', { type: 'text', class: 'title', value: t.title, 'aria-label': '할 일 제목', oninput: (e) => { t.title = e.target.value; } }),
+      h('input', { type: 'checkbox', checked: t._checked, 'aria-label': `${t.title} 확정`, onchange: (e) => { t._checked = e.target.checked; e.target.closest('.card').classList.toggle('approved', t._checked); } }),
+      h('textarea', { rows: 1, class: 'title', value: t.title, 'aria-label': '할 일 제목', oninput: (e) => { t.title = e.target.value; fitHeight(e.target); }, onkeydown: (e) => { if (e.key === 'Enter') e.preventDefault(); } }),
       t.kind && t.kind !== '새 할 일' ? h('span', { class: 'badge' }, t.kind) : null,
       badge,
     ),
-    h('div', { class: 'fields' }, fields),
-    !(t.details?.due ?? '').trim() && t.suggested_due?.trim() ? h('p', { class: 'suggest' }, `제안: ${t.suggested_due.trim()} — 미팅에서 정한 마감이 아니라 AI의 제안이에요`) : null,
-    t.hedge ? h('p', { class: 'hedge' }, `유보 표현: "${t.hedge}"`) : null,
-    h('ul', { class: 'evidence' }, (t.evidence || []).map((ev) => h('li', {}, h('span', { class: 't' }, ev.time), `"${ev.quote}"`))),
+    fieldBox,
+    showNa,
+    !(t.details?.due ?? '').trim() && t.suggested_due?.trim() ? h('p', { class: 'suggest' }, `AI 제안 마감: ${t.suggested_due.trim()} (미팅에서 정한 건 아니에요)`) : null,
+    t.hedge ? h('p', { class: 'hedge' }, `확실하지 않은 말: "${t.hedge}"`) : null,
+    (t.evidence || []).length ? h('details', { class: 'evidence-box' },
+      h('summary', {}, `녹취록 근거 ${t.evidence.length}개 보기`),
+      h('ul', { class: 'evidence' }, t.evidence.map((ev) => h('li', {}, h('span', { class: 't' }, ev.time), `"${ev.quote}"`))),
+    ) : null,
     h('div', { class: 'card-foot' },
-      h('span', { class: 'hint' }, '체크한 카드만 승인본에 들어갑니다'),
+      h('span', { class: 'hint' }, '체크한 카드만 확정돼요'),
       h('button', { class: 'danger', onclick: () => { state.tasks.splice(i, 1); state.warnings = state.warnings.filter((w) => w.task !== i).map((w) => (w.task > i ? { ...w, task: w.task - 1 } : w)); renderResults(); } }, '카드 삭제'),
     ),
   );
@@ -224,42 +235,42 @@ function renderResults() {
     removed = d.removed;
   }
 
-  root.append(h('h2', {}, `내 할 일 ${state.tasks.length}개`));
+  root.append(h('h2', {}, `③ 내 할 일 ${state.tasks.length}개 확인하기`));
   const toReview = new Set(state.warnings.filter((w) => w.task != null).map((w) => w.task)).size;
   if (state.tasks.length) {
     root.append(h('p', { id: 'review-summary', class: 'hint' }, toReview
-      ? `확인할 카드 ${toReview}개: 경고가 붙은 카드만 체크를 비워 두었어요. 나머지는 체크된 채라 내 일이 아닌 것만 체크를 풀면 됩니다.`
-      : '확인할 카드 0개: 모든 카드가 체크된 채예요. 내 일이 아닌 것만 체크를 풀고 [승인본 저장]을 누르세요.'));
+      ? `확인할 카드 ${toReview}개: 주황색 안내가 붙은 카드만 읽고, 맞으면 체크하세요. 나머지는 이미 체크돼 있어요. 다 됐으면 맨 아래 [확정하기].`
+      : '확인할 카드 0개: 모두 체크돼 있어요. 내 일이 아닌 카드만 체크를 풀고 맨 아래 [확정하기]를 누르세요.'));
   }
   if (!state.tasks.length) root.append(h('p', { class: 'empty' }, 'AI가 내 할 일을 찾지 못했어요. "나"를 제대로 골랐는지 확인해 주세요.'));
   state.tasks.forEach((t, i) => root.append(taskCard(t, i, diff)));
 
   const conflicts = state.data.conflicts || [];
   if (conflicts.length) {
-    root.append(h('h2', {}, '기록과 다름 (보류)'));
+    root.append(h('h2', {}, '내 기록과 다른 점: 직접 확인하세요'));
     root.append(h('ul', { class: 'side-list' }, conflicts.map((c) => h('li', {},
-      h('div', {}, `기록: ${c.record} (${c.stage_record})`),
-      h('div', {}, h('span', { class: 't', style: 'color:var(--pen);font-weight:700' }, c.meeting?.time), ` "${c.meeting?.quote}" (${c.stage_meeting})`),
+      h('div', {}, `내 기록: ${c.record} (${c.stage_record})`),
+      h('div', {}, h('span', { class: 't', style: 'color:var(--pen);font-weight:700' }, c.meeting?.time), ` 미팅: "${c.meeting?.quote}" (${c.stage_meeting})`),
       h('div', { class: 'q' }, `확인할 것: ${c.question}`),
     ))));
   }
 
   const related = state.data.not_mine_but_related || [];
   if (related.length) {
-    root.append(h('h2', {}, '내 일의 선행조건 (다른 사람 일)'));
+    root.append(h('h2', {}, '남이 먼저 해 줘야 하는 일'));
     root.append(h('ul', { class: 'side-list' }, related.map((r) => h('li', {},
       h('span', { style: 'color:var(--pen);font-weight:700;margin-right:6px' }, r.time), `"${r.quote}"`, h('div', { class: 'hint' }, r.why),
     ))));
   }
 
   if (removed.length) {
-    root.append(h('h2', {}, '승인본에 있었는데 이번 결과에 없는 것'));
+    root.append(h('h2', {}, '확정했는데 이번 결과에는 없는 것'));
     root.append(h('ul', { class: 'side-list' }, removed.map((t) => h('li', {}, t.title))));
   }
 
   root.append(h('div', { class: 'actions' },
-    h('button', { class: 'primary', onclick: approve }, '승인본 저장'),
-    h('button', { onclick: exportMd, disabled: !rec.approved }, '승인본 .md로 내보내기'),
+    h('button', { class: 'primary', onclick: approve }, '확정하기'),
+    h('button', { onclick: exportMd, disabled: !rec.approved }, '.md로 내보내기'),
     h('button', { class: 'danger', onclick: clearMeeting }, '이 미팅 데이터 지우기'),
   ));
   if (rec.approved) root.append(approvedBox(rec));
@@ -268,9 +279,9 @@ function renderResults() {
 
 function approvedBox(rec) {
   return h('div', { class: 'approved-box', style: 'margin-top:16px' },
-    h('strong', {}, `저장된 승인본 (${new Date(rec.approved.at).toLocaleString('ko-KR')})`),
+    h('strong', {}, `확정한 할 일 (${new Date(rec.approved.at).toLocaleString('ko-KR')})`),
     h('ul', {}, rec.approved.tasks.map((t) => h('li', {}, t.title))),
-    h('div', { class: 'hint' }, '다시 생성해도 승인본은 바뀌지 않아요. [승인본 저장]을 눌러야 바뀝니다.'),
+    h('div', { class: 'hint' }, 'AI 답을 다시 넣어도 이 목록은 그대로예요. [확정하기]를 다시 눌러야 바뀝니다.'),
   );
 }
 
@@ -278,11 +289,11 @@ function approvedBox(rec) {
 function approve() {
   const checked = state.tasks.filter((t) => t._checked).map(({ _checked, ...t }) => t);
   if (!checked.length) {
-    alert('승인할 카드에 체크해 주세요.');
+    alert('확정할 카드에 체크해 주세요.');
     return;
   }
   const { key } = currentKey();
-  if (store.load(key).approved && !confirm('이미 저장된 승인본이 있어요. 지금 체크한 카드로 바꿀까요?')) return;
+  if (store.load(key).approved && !confirm('이미 확정한 할 일이 있어요. 지금 체크한 카드로 바꿀까요?')) return;
   store.approve(key, checked);
   renderResults();
 }
@@ -299,7 +310,7 @@ function exportMd() {
 
 function clearMeeting() {
   const { key, title } = currentKey();
-  if (!confirm(`"${title}"의 생성본과 승인본을 이 브라우저에서 지울까요?`)) return;
+  if (!confirm(`"${title}"의 AI 결과와 확정한 할 일을 이 브라우저에서 지울까요?`)) return;
   store.clear(key);
   state.data = null;
   state.tasks = [];

@@ -22,13 +22,16 @@
     color: var(--ink);
     background: var(--paper);
     line-height: 1.6;
-    font-size: 15px;
+    font-size: 16px;
   }
   * { box-sizing: border-box; }
   body { margin: 0; }
   header { padding: 32px 40px 6px; max-width: 1280px; margin: 0 auto; }
   header h1 { font-size: 1.55rem; margin: 0 0 6px; letter-spacing: -0.01em; font-weight: 700; }
   header p { margin: 2px 0 0; max-width: 70ch; }
+  .steps { font-weight: 700; color: var(--accent); }
+  .howto { margin: 0 0 4px; padding-left: 1.3em; font-size: 0.95rem; }
+  .howto li { margin: 2px 0; }
   .privacy { font-size: 0.86rem; color: var(--ink-soft); }
   main { display: grid; grid-template-columns: minmax(320px, 430px) 1fr; gap: 36px; padding: 18px 40px 56px; max-width: 1280px; margin: 0 auto; align-items: start; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; gap: 8px; padding: 12px 16px 40px; } header { padding: 22px 16px 4px; } }
@@ -36,7 +39,7 @@
   section.step > h2, .results h2 { font-size: 1.08rem; font-weight: 700; margin: 0 0 12px; padding-bottom: 4px; border-bottom: 1.5px solid var(--rule); display: flex; gap: 10px; align-items: baseline; }
   section.step > h2 .n { font-variant-numeric: tabular-nums; }
   label { display: block; font-size: 0.9rem; font-weight: 700; margin: 12px 0 4px; }
-  .hint { font-size: 0.84rem; color: var(--ink-soft); font-weight: 400; }
+  .hint { font-size: 0.9rem; color: var(--ink-soft); font-weight: 400; }
   textarea, input[type=text], input[type=password], input[type=date], select {
     width: 100%; font: inherit; font-size: 0.9rem; color: var(--ink);
     border: 1px solid var(--line); border-radius: 0; padding: 6px 8px; background: #fff;
@@ -64,7 +67,7 @@
   .status { font-size: 0.88rem; margin-top: 8px; }
   .status.ok { color: var(--ok); }
   .issues { list-style: none; padding: 0; margin: 8px 0 0; }
-  .issues li { font-size: 0.86rem; padding: 6px 8px; border-left: 3px solid var(--danger); background: #fdf0ef; margin-bottom: 4px; }
+  .issues li { font-size: 0.92rem; padding: 6px 8px; border-left: 3px solid var(--danger); background: #fdf0ef; margin-bottom: 4px; }
   .issues li.warn { border-left-color: #c47a00; background: var(--warn-bg); }
   .empty { color: var(--ink-soft); font-size: 0.92rem; padding: 8px 0; }
 
@@ -73,24 +76,29 @@
   .results h2:first-child { margin-top: 0; }
   .card { margin-bottom: 22px; }
   .card.approved .card-head { background: #e2efda; }
-  .card-head { display: flex; gap: 10px; align-items: center; background: var(--head); border: 1px solid var(--line); border-bottom: none; padding: 4px 10px; }
-  .card-head input.title { font-weight: 700; font-size: 0.98rem; border-color: transparent; background: none; padding: 4px 6px; }
-  .card-head input.title:hover, .card-head input.title:focus { border-color: var(--line); background: #fff; }
+  .card-head { flex-wrap: wrap; display: flex; gap: 10px; align-items: center; background: var(--head); border: 1px solid var(--line); border-bottom: none; padding: 4px 10px; }
+  .card-head textarea.title { flex: 1; min-width: 0; min-height: 0; resize: none; overflow: hidden; line-height: 1.4; font-weight: 700; font-size: 1.05rem; border-color: transparent; background: none; padding: 4px 6px; }
+  .card-head textarea.title:hover, .card-head textarea.title:focus { border-color: var(--line); background: #fff; }
   .badge { font-size: 0.75rem; padding: 0 7px; border: 1px solid var(--ink-soft); color: var(--ink-soft); background: #fff; white-space: nowrap; }
   .badge.new { border-color: var(--accent); color: var(--accent); }
   .badge.changed { border-color: #c47a00; color: #8a5600; }
   .fields { display: grid; grid-template-columns: 7em 1fr; margin: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
   .fields > * { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .fields .k { font-size: 0.86rem; padding: 6px 10px; background: #f2f2f2; display: flex; align-items: center; }
+  .fields .k { font-size: 0.9rem; padding: 6px 10px; background: #f2f2f2; display: flex; align-items: center; }
   .fields textarea { border: none; padding: 6px 10px; min-height: 0; resize: none; overflow: hidden; line-height: 1.45; overflow-wrap: anywhere; }
   .fields textarea.undecided { background: var(--marker); font-weight: 700; }
   .fields textarea.undecided::placeholder { color: #4d4100; opacity: 1; }
   .fields textarea.na { color: var(--ink-soft); }
-  .evidence { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.86rem; }
+  .fields:not(.show-all) .na-row { display: none; }
+  button.link { border: none; background: none; padding: 4px 0; color: var(--accent); text-decoration: underline; font-size: 0.88rem; }
+  button.link:hover { background: none; }
+  .evidence-box { margin-top: 8px; }
+  .evidence-box summary { font-size: 0.88rem; font-weight: 400; color: var(--accent); margin-top: 0; }
+  .evidence { list-style: none; padding: 0; margin: 6px 0 0; font-size: 0.92rem; }
   .evidence li { margin: 2px 0; }
   .evidence .t { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
-  .hedge { font-size: 0.86rem; margin-top: 6px; }
-  .suggest { font-size: 0.86rem; margin-top: 6px; color: var(--ink-soft); border-left: 3px solid var(--marker); padding-left: 8px; }
+  .hedge { font-size: 0.92rem; margin-top: 6px; }
+  .suggest { font-size: 0.92rem; margin-top: 6px; color: var(--ink-soft); border-left: 3px solid var(--marker); padding-left: 8px; }
   .card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 0.84rem; color: var(--ink-soft); }
   .card-foot button { padding: 3px 10px; font-size: 0.82rem; }
   .side-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
@@ -103,13 +111,14 @@
 <body>
 <header>
   <h1>미팅 할 일 카드</h1>
-  <p>미팅 녹취록에서 내 할 일만 골라, 마감·조건·수치 같은 세부사항을 칸마다 채워 줍니다. 미팅에서 정하지 않은 칸은 노란색으로 남겨 둡니다.</p>
+  <p>미팅 녹취록에서 <strong>내 할 일만</strong> 골라 카드로 만들어 줍니다. 미팅에서 정하지 않은 건 노란색으로 남겨 둬요.</p>
+  <p class="steps">① 녹취록 넣고 나 고르기 → ② 프롬프트를 AI에 붙여넣고 답 가져오기 → ③ 카드 확인하고 확정하기</p>
   <p class="privacy">이 파일은 내 컴퓨터에서만 돌아갑니다. 녹취록은 내가 고른 AI에만 보내지고, 결과는 이 브라우저에만 저장됩니다. 녹음 전에는 참석자 동의를 받아 주세요.</p>
 </header>
 <main>
   <div class="inputs">
     <section class="step" aria-labelledby="s1">
-      <h2 id="s1"><span class="n">1</span> 녹취록 넣기</h2>
+      <h2 id="s1"><span class="n">①</span> 녹취록 넣기</h2>
       <label for="example">예시로 해보기 <span class="hint">(내 녹취록이 없어도 됩니다)</span></label>
       <select id="example"><option value="">직접 입력</option></select>
       <div class="row">
@@ -127,18 +136,25 @@
         <textarea id="records" class="short" spellcheck="false"></textarea>
         <label class="check"><input id="remember-records" type="checkbox"> 이 브라우저에 기록 기억하기 <span class="hint">다음에 열 때 다시 붙여넣지 않아도 돼요. 이 기기 안에만 저장되고, 끄면 지워집니다</span></label>
       </details>
-      <label class="check"><input id="mask" type="checkbox" checked> 보내기 전에 이름 가리기</label>
-      <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분, 같은 사람의 다른 호칭은 =로 묶기. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
+      <details>
+        <summary>이름 가리기 <span class="hint">(기본으로 켜져 있어요)</span></summary>
+        <label class="check"><input id="mask" type="checkbox" checked> 보내기 전에 이름 가리기</label>
+        <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분, 같은 사람의 다른 호칭은 =로 묶기. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
+      </details>
     </section>
 
     <section class="step" aria-labelledby="s2">
-      <h2 id="s2"><span class="n">2</span> AI에게 맡기기</h2>
+      <h2 id="s2"><span class="n">②</span> AI에게 맡기기</h2>
       <div class="tabs" role="tablist">
         <button id="tab-copy" role="tab" aria-selected="true">복사 모드</button>
         <button id="tab-auto" role="tab" aria-selected="false">자동 모드 (API 키)</button>
       </div>
       <div id="pane-copy">
-        <p class="hint">① 프롬프트를 복사해 평소 쓰는 AI(Claude, ChatGPT 등)에 붙여넣고 ② AI 답 전체를 아래에 붙여넣으세요.</p>
+        <ol class="howto">
+          <li>[프롬프트 복사]를 누르세요.</li>
+          <li>평소 쓰는 AI(Claude, ChatGPT 등) 새 대화에 붙여넣어 보내세요.</li>
+          <li>AI 답 전체를 복사해 아래 칸에 붙여넣고 [답 확인하기].</li>
+        </ol>
         <div class="actions"><button id="copy-prompt" class="primary">프롬프트 복사</button></div>
         <div id="copy-status" class="status" role="status"></div>
         <textarea id="prompt-fallback" class="short" readonly hidden aria-label="직접 복사할 프롬프트"></textarea>

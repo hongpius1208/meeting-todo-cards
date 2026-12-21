@@ -70,10 +70,10 @@ export function toMarkdown(record, { title, date }) {
   const lines = [`# ${title} (${date}) 내 할 일`, ''];
   if (record.generated) lines.push(`- 생성: ${record.generated.at} (${record.generated.ai})`);
   if (!record.approved) {
-    lines.push('', '승인본이 없어요. 카드를 확인하고 [승인본 저장]을 먼저 눌러 주세요.');
+    lines.push('', '확정한 할 일이 없어요. 카드를 확인하고 [확정하기]를 먼저 눌러 주세요.');
     return lines.join('\n') + '\n';
   }
-  lines.push(`- 승인: ${record.approved.at}`, '');
+  lines.push(`- 확정: ${record.approved.at}`, '');
   for (const t of record.approved.tasks) {
     lines.push(`- [ ] ${t.title}${t.kind && t.kind !== '새 할 일' ? ` (${t.kind})` : ''}`);
     for (const key of DETAIL_KEYS) {
@@ -81,7 +81,7 @@ export function toMarkdown(record, { title, date }) {
       const hint = key === 'due' && !v.trim() && t.suggested_due?.trim() ? ` (제안: ${t.suggested_due.trim()})` : '';
       lines.push(`  - ${DETAIL_LABELS[key]}: ${v.trim() ? v : '정해지지 않음'}${hint}`);
     }
-    if (t.hedge) lines.push(`  - 유보 표현: ${t.hedge}`);
+    if (t.hedge) lines.push(`  - 확실하지 않은 말: ${t.hedge}`);
     for (const ev of t.evidence ?? []) lines.push(`  - 근거 [${ev.time}] "${ev.quote}"`);
   }
   return lines.join('\n') + '\n';

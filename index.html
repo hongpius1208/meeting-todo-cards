@@ -22,13 +22,16 @@
     color: var(--ink);
     background: var(--paper);
     line-height: 1.6;
-    font-size: 15px;
+    font-size: 16px;
   }
   * { box-sizing: border-box; }
   body { margin: 0; }
   header { padding: 32px 40px 6px; max-width: 1280px; margin: 0 auto; }
   header h1 { font-size: 1.55rem; margin: 0 0 6px; letter-spacing: -0.01em; font-weight: 700; }
   header p { margin: 2px 0 0; max-width: 70ch; }
+  .steps { font-weight: 700; color: var(--accent); }
+  .howto { margin: 0 0 4px; padding-left: 1.3em; font-size: 0.95rem; }
+  .howto li { margin: 2px 0; }
   .privacy { font-size: 0.86rem; color: var(--ink-soft); }
   main { display: grid; grid-template-columns: minmax(320px, 430px) 1fr; gap: 36px; padding: 18px 40px 56px; max-width: 1280px; margin: 0 auto; align-items: start; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; gap: 8px; padding: 12px 16px 40px; } header { padding: 22px 16px 4px; } }
@@ -36,7 +39,7 @@
   section.step > h2, .results h2 { font-size: 1.08rem; font-weight: 700; margin: 0 0 12px; padding-bottom: 4px; border-bottom: 1.5px solid var(--rule); display: flex; gap: 10px; align-items: baseline; }
   section.step > h2 .n { font-variant-numeric: tabular-nums; }
   label { display: block; font-size: 0.9rem; font-weight: 700; margin: 12px 0 4px; }
-  .hint { font-size: 0.84rem; color: var(--ink-soft); font-weight: 400; }
+  .hint { font-size: 0.9rem; color: var(--ink-soft); font-weight: 400; }
   textarea, input[type=text], input[type=password], input[type=date], select {
     width: 100%; font: inherit; font-size: 0.9rem; color: var(--ink);
     border: 1px solid var(--line); border-radius: 0; padding: 6px 8px; background: #fff;
@@ -64,7 +67,7 @@
   .status { font-size: 0.88rem; margin-top: 8px; }
   .status.ok { color: var(--ok); }
   .issues { list-style: none; padding: 0; margin: 8px 0 0; }
-  .issues li { font-size: 0.86rem; padding: 6px 8px; border-left: 3px solid var(--danger); background: #fdf0ef; margin-bottom: 4px; }
+  .issues li { font-size: 0.92rem; padding: 6px 8px; border-left: 3px solid var(--danger); background: #fdf0ef; margin-bottom: 4px; }
   .issues li.warn { border-left-color: #c47a00; background: var(--warn-bg); }
   .empty { color: var(--ink-soft); font-size: 0.92rem; padding: 8px 0; }
 
@@ -73,24 +76,29 @@
   .results h2:first-child { margin-top: 0; }
   .card { margin-bottom: 22px; }
   .card.approved .card-head { background: #e2efda; }
-  .card-head { display: flex; gap: 10px; align-items: center; background: var(--head); border: 1px solid var(--line); border-bottom: none; padding: 4px 10px; }
-  .card-head input.title { font-weight: 700; font-size: 0.98rem; border-color: transparent; background: none; padding: 4px 6px; }
-  .card-head input.title:hover, .card-head input.title:focus { border-color: var(--line); background: #fff; }
+  .card-head { flex-wrap: wrap; display: flex; gap: 10px; align-items: center; background: var(--head); border: 1px solid var(--line); border-bottom: none; padding: 4px 10px; }
+  .card-head textarea.title { flex: 1; min-width: 0; min-height: 0; resize: none; overflow: hidden; line-height: 1.4; font-weight: 700; font-size: 1.05rem; border-color: transparent; background: none; padding: 4px 6px; }
+  .card-head textarea.title:hover, .card-head textarea.title:focus { border-color: var(--line); background: #fff; }
   .badge { font-size: 0.75rem; padding: 0 7px; border: 1px solid var(--ink-soft); color: var(--ink-soft); background: #fff; white-space: nowrap; }
   .badge.new { border-color: var(--accent); color: var(--accent); }
   .badge.changed { border-color: #c47a00; color: #8a5600; }
   .fields { display: grid; grid-template-columns: 7em 1fr; margin: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
   .fields > * { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .fields .k { font-size: 0.86rem; padding: 6px 10px; background: #f2f2f2; display: flex; align-items: center; }
+  .fields .k { font-size: 0.9rem; padding: 6px 10px; background: #f2f2f2; display: flex; align-items: center; }
   .fields textarea { border: none; padding: 6px 10px; min-height: 0; resize: none; overflow: hidden; line-height: 1.45; overflow-wrap: anywhere; }
   .fields textarea.undecided { background: var(--marker); font-weight: 700; }
   .fields textarea.undecided::placeholder { color: #4d4100; opacity: 1; }
   .fields textarea.na { color: var(--ink-soft); }
-  .evidence { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.86rem; }
+  .fields:not(.show-all) .na-row { display: none; }
+  button.link { border: none; background: none; padding: 4px 0; color: var(--accent); text-decoration: underline; font-size: 0.88rem; }
+  button.link:hover { background: none; }
+  .evidence-box { margin-top: 8px; }
+  .evidence-box summary { font-size: 0.88rem; font-weight: 400; color: var(--accent); margin-top: 0; }
+  .evidence { list-style: none; padding: 0; margin: 6px 0 0; font-size: 0.92rem; }
   .evidence li { margin: 2px 0; }
   .evidence .t { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
-  .hedge { font-size: 0.86rem; margin-top: 6px; }
-  .suggest { font-size: 0.86rem; margin-top: 6px; color: var(--ink-soft); border-left: 3px solid var(--marker); padding-left: 8px; }
+  .hedge { font-size: 0.92rem; margin-top: 6px; }
+  .suggest { font-size: 0.92rem; margin-top: 6px; color: var(--ink-soft); border-left: 3px solid var(--marker); padding-left: 8px; }
   .card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 0.84rem; color: var(--ink-soft); }
   .card-foot button { padding: 3px 10px; font-size: 0.82rem; }
   .side-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
@@ -103,13 +111,14 @@
 <body>
 <header>
   <h1>미팅 할 일 카드</h1>
-  <p>미팅 녹취록에서 내 할 일만 골라, 마감·조건·수치 같은 세부사항을 칸마다 채워 줍니다. 미팅에서 정하지 않은 칸은 노란색으로 남겨 둡니다.</p>
+  <p>미팅 녹취록에서 <strong>내 할 일만</strong> 골라 카드로 만들어 줍니다. 미팅에서 정하지 않은 건 노란색으로 남겨 둬요.</p>
+  <p class="steps">① 녹취록 넣고 나 고르기 → ② 프롬프트를 AI에 붙여넣고 답 가져오기 → ③ 카드 확인하고 확정하기</p>
   <p class="privacy">이 파일은 내 컴퓨터에서만 돌아갑니다. 녹취록은 내가 고른 AI에만 보내지고, 결과는 이 브라우저에만 저장됩니다. 녹음 전에는 참석자 동의를 받아 주세요.</p>
 </header>
 <main>
   <div class="inputs">
     <section class="step" aria-labelledby="s1">
-      <h2 id="s1"><span class="n">1</span> 녹취록 넣기</h2>
+      <h2 id="s1"><span class="n">①</span> 녹취록 넣기</h2>
       <label for="example">예시로 해보기 <span class="hint">(내 녹취록이 없어도 됩니다)</span></label>
       <select id="example"><option value="">직접 입력</option></select>
       <div class="row">
@@ -127,18 +136,25 @@
         <textarea id="records" class="short" spellcheck="false"></textarea>
         <label class="check"><input id="remember-records" type="checkbox"> 이 브라우저에 기록 기억하기 <span class="hint">다음에 열 때 다시 붙여넣지 않아도 돼요. 이 기기 안에만 저장되고, 끄면 지워집니다</span></label>
       </details>
-      <label class="check"><input id="mask" type="checkbox" checked> 보내기 전에 이름 가리기</label>
-      <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분, 같은 사람의 다른 호칭은 =로 묶기. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
+      <details>
+        <summary>이름 가리기 <span class="hint">(기본으로 켜져 있어요)</span></summary>
+        <label class="check"><input id="mask" type="checkbox" checked> 보내기 전에 이름 가리기</label>
+        <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분, 같은 사람의 다른 호칭은 =로 묶기. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
+      </details>
     </section>
 
     <section class="step" aria-labelledby="s2">
-      <h2 id="s2"><span class="n">2</span> AI에게 맡기기</h2>
+      <h2 id="s2"><span class="n">②</span> AI에게 맡기기</h2>
       <div class="tabs" role="tablist">
         <button id="tab-copy" role="tab" aria-selected="true">복사 모드</button>
         <button id="tab-auto" role="tab" aria-selected="false">자동 모드 (API 키)</button>
       </div>
       <div id="pane-copy">
-        <p class="hint">① 프롬프트를 복사해 평소 쓰는 AI(Claude, ChatGPT 등)에 붙여넣고 ② AI 답 전체를 아래에 붙여넣으세요.</p>
+        <ol class="howto">
+          <li>[프롬프트 복사]를 누르세요.</li>
+          <li>평소 쓰는 AI(Claude, ChatGPT 등) 새 대화에 붙여넣어 보내세요.</li>
+          <li>AI 답 전체를 복사해 아래 칸에 붙여넣고 [답 확인하기].</li>
+        </ol>
         <div class="actions"><button id="copy-prompt" class="primary">프롬프트 복사</button></div>
         <div id="copy-status" class="status" role="status"></div>
         <textarea id="prompt-fallback" class="short" readonly hidden aria-label="직접 복사할 프롬프트"></textarea>
@@ -524,10 +540,10 @@ function toMarkdown(record, { title, date }) {
   const lines = [`# ${title} (${date}) 내 할 일`, ''];
   if (record.generated) lines.push(`- 생성: ${record.generated.at} (${record.generated.ai})`);
   if (!record.approved) {
-    lines.push('', '승인본이 없어요. 카드를 확인하고 [승인본 저장]을 먼저 눌러 주세요.');
+    lines.push('', '확정한 할 일이 없어요. 카드를 확인하고 [확정하기]를 먼저 눌러 주세요.');
     return lines.join('\n') + '\n';
   }
-  lines.push(`- 승인: ${record.approved.at}`, '');
+  lines.push(`- 확정: ${record.approved.at}`, '');
   for (const t of record.approved.tasks) {
     lines.push(`- [ ] ${t.title}${t.kind && t.kind !== '새 할 일' ? ` (${t.kind})` : ''}`);
     for (const key of DETAIL_KEYS) {
@@ -535,7 +551,7 @@ function toMarkdown(record, { title, date }) {
       const hint = key === 'due' && !v.trim() && t.suggested_due?.trim() ? ` (제안: ${t.suggested_due.trim()})` : '';
       lines.push(`  - ${DETAIL_LABELS[key]}: ${v.trim() ? v : '정해지지 않음'}${hint}`);
     }
-    if (t.hedge) lines.push(`  - 유보 표현: ${t.hedge}`);
+    if (t.hedge) lines.push(`  - 확실하지 않은 말: ${t.hedge}`);
     for (const ev of t.evidence ?? []) lines.push(`  - 근거 [${ev.time}] "${ev.quote}"`);
   }
   return lines.join('\n') + '\n';
@@ -785,13 +801,14 @@ function fitHeight(el) {
   el.style.height = 'auto';
   el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
 }
-const fitAllFields = () => document.querySelectorAll('.fields textarea').forEach(fitHeight);
+const fitAllFields = () => document.querySelectorAll('.fields textarea, .card-head textarea.title').forEach(fitHeight);
 
 function taskCard(t, i, diff) {
   const warnings = state.warnings.filter((w) => w.task === i);
   const badge = diff?.added.includes(i) ? h('span', { class: 'badge new' }, '새로 생김')
-    : diff?.changed.includes(i) ? h('span', { class: 'badge changed' }, '승인본과 다름') : null;
+    : diff?.changed.includes(i) ? h('span', { class: 'badge changed' }, '확정한 것과 다름') : null;
 
+  const naKeys = [];
   const fields = DETAIL_KEYS.flatMap((key) => {
     const v = t.details?.[key] ?? '';
     const undecided = !v.trim();
@@ -810,23 +827,33 @@ function taskCard(t, i, diff) {
       // 한 줄 값이라 줄바꿈은 받지 않는다(.md 목록이 깨짐).
       onkeydown: (e) => { if (e.key === 'Enter') e.preventDefault(); },
     });
-    return [h('span', { class: 'k' }, DETAIL_LABELS[key]), input];
+    // "해당 없음" 줄은 처음엔 숨겨서 정해야 할 칸만 보이게 한다 (1차 테스터 3: 가독성).
+    const na = v === NOT_APPLICABLE;
+    if (na) naKeys.push(key);
+    return [h('span', { class: `k${na ? ' na-row' : ''}` }, DETAIL_LABELS[key]), na ? (input.classList.add('na-row'), input) : input];
   });
+  const fieldBox = h('div', { class: 'fields' }, fields);
+  const showNa = naKeys.length ? h('button', { class: 'show-na link', onclick: (e) => { fieldBox.classList.add('show-all'); e.target.remove(); fitAllFields(); } },
+    `해당 없음 ${naKeys.length}칸 보기 (${naKeys.map((k) => DETAIL_LABELS[k]).join(', ')})`) : null;
 
   return h('article', { class: `card${t._checked ? ' approved' : ''}` },
     warnings.length ? h('ul', { class: 'issues' }, warnings.map((w) => h('li', { class: 'warn' }, w.message))) : null,
     h('div', { class: 'card-head' },
-      h('input', { type: 'checkbox', checked: t._checked, 'aria-label': `${t.title} 승인`, onchange: (e) => { t._checked = e.target.checked; e.target.closest('.card').classList.toggle('approved', t._checked); } }),
-      h('input', { type: 'text', class: 'title', value: t.title, 'aria-label': '할 일 제목', oninput: (e) => { t.title = e.target.value; } }),
+      h('input', { type: 'checkbox', checked: t._checked, 'aria-label': `${t.title} 확정`, onchange: (e) => { t._checked = e.target.checked; e.target.closest('.card').classList.toggle('approved', t._checked); } }),
+      h('textarea', { rows: 1, class: 'title', value: t.title, 'aria-label': '할 일 제목', oninput: (e) => { t.title = e.target.value; fitHeight(e.target); }, onkeydown: (e) => { if (e.key === 'Enter') e.preventDefault(); } }),
       t.kind && t.kind !== '새 할 일' ? h('span', { class: 'badge' }, t.kind) : null,
       badge,
     ),
-    h('div', { class: 'fields' }, fields),
-    !(t.details?.due ?? '').trim() && t.suggested_due?.trim() ? h('p', { class: 'suggest' }, `제안: ${t.suggested_due.trim()} — 미팅에서 정한 마감이 아니라 AI의 제안이에요`) : null,
-    t.hedge ? h('p', { class: 'hedge' }, `유보 표현: "${t.hedge}"`) : null,
-    h('ul', { class: 'evidence' }, (t.evidence || []).map((ev) => h('li', {}, h('span', { class: 't' }, ev.time), `"${ev.quote}"`))),
+    fieldBox,
+    showNa,
+    !(t.details?.due ?? '').trim() && t.suggested_due?.trim() ? h('p', { class: 'suggest' }, `AI 제안 마감: ${t.suggested_due.trim()} (미팅에서 정한 건 아니에요)`) : null,
+    t.hedge ? h('p', { class: 'hedge' }, `확실하지 않은 말: "${t.hedge}"`) : null,
+    (t.evidence || []).length ? h('details', { class: 'evidence-box' },
+      h('summary', {}, `녹취록 근거 ${t.evidence.length}개 보기`),
+      h('ul', { class: 'evidence' }, t.evidence.map((ev) => h('li', {}, h('span', { class: 't' }, ev.time), `"${ev.quote}"`))),
+    ) : null,
     h('div', { class: 'card-foot' },
-      h('span', { class: 'hint' }, '체크한 카드만 승인본에 들어갑니다'),
+      h('span', { class: 'hint' }, '체크한 카드만 확정돼요'),
       h('button', { class: 'danger', onclick: () => { state.tasks.splice(i, 1); state.warnings = state.warnings.filter((w) => w.task !== i).map((w) => (w.task > i ? { ...w, task: w.task - 1 } : w)); renderResults(); } }, '카드 삭제'),
     ),
   );
@@ -852,42 +879,42 @@ function renderResults() {
     removed = d.removed;
   }
 
-  root.append(h('h2', {}, `내 할 일 ${state.tasks.length}개`));
+  root.append(h('h2', {}, `③ 내 할 일 ${state.tasks.length}개 확인하기`));
   const toReview = new Set(state.warnings.filter((w) => w.task != null).map((w) => w.task)).size;
   if (state.tasks.length) {
     root.append(h('p', { id: 'review-summary', class: 'hint' }, toReview
-      ? `확인할 카드 ${toReview}개: 경고가 붙은 카드만 체크를 비워 두었어요. 나머지는 체크된 채라 내 일이 아닌 것만 체크를 풀면 됩니다.`
-      : '확인할 카드 0개: 모든 카드가 체크된 채예요. 내 일이 아닌 것만 체크를 풀고 [승인본 저장]을 누르세요.'));
+      ? `확인할 카드 ${toReview}개: 주황색 안내가 붙은 카드만 읽고, 맞으면 체크하세요. 나머지는 이미 체크돼 있어요. 다 됐으면 맨 아래 [확정하기].`
+      : '확인할 카드 0개: 모두 체크돼 있어요. 내 일이 아닌 카드만 체크를 풀고 맨 아래 [확정하기]를 누르세요.'));
   }
   if (!state.tasks.length) root.append(h('p', { class: 'empty' }, 'AI가 내 할 일을 찾지 못했어요. "나"를 제대로 골랐는지 확인해 주세요.'));
   state.tasks.forEach((t, i) => root.append(taskCard(t, i, diff)));
 
   const conflicts = state.data.conflicts || [];
   if (conflicts.length) {
-    root.append(h('h2', {}, '기록과 다름 (보류)'));
+    root.append(h('h2', {}, '내 기록과 다른 점: 직접 확인하세요'));
     root.append(h('ul', { class: 'side-list' }, conflicts.map((c) => h('li', {},
-      h('div', {}, `기록: ${c.record} (${c.stage_record})`),
-      h('div', {}, h('span', { class: 't', style: 'color:var(--pen);font-weight:700' }, c.meeting?.time), ` "${c.meeting?.quote}" (${c.stage_meeting})`),
+      h('div', {}, `내 기록: ${c.record} (${c.stage_record})`),
+      h('div', {}, h('span', { class: 't', style: 'color:var(--pen);font-weight:700' }, c.meeting?.time), ` 미팅: "${c.meeting?.quote}" (${c.stage_meeting})`),
       h('div', { class: 'q' }, `확인할 것: ${c.question}`),
     ))));
   }
 
   const related = state.data.not_mine_but_related || [];
   if (related.length) {
-    root.append(h('h2', {}, '내 일의 선행조건 (다른 사람 일)'));
+    root.append(h('h2', {}, '남이 먼저 해 줘야 하는 일'));
     root.append(h('ul', { class: 'side-list' }, related.map((r) => h('li', {},
       h('span', { style: 'color:var(--pen);font-weight:700;margin-right:6px' }, r.time), `"${r.quote}"`, h('div', { class: 'hint' }, r.why),
     ))));
   }
 
   if (removed.length) {
-    root.append(h('h2', {}, '승인본에 있었는데 이번 결과에 없는 것'));
+    root.append(h('h2', {}, '확정했는데 이번 결과에는 없는 것'));
     root.append(h('ul', { class: 'side-list' }, removed.map((t) => h('li', {}, t.title))));
   }
 
   root.append(h('div', { class: 'actions' },
-    h('button', { class: 'primary', onclick: approve }, '승인본 저장'),
-    h('button', { onclick: exportMd, disabled: !rec.approved }, '승인본 .md로 내보내기'),
+    h('button', { class: 'primary', onclick: approve }, '확정하기'),
+    h('button', { onclick: exportMd, disabled: !rec.approved }, '.md로 내보내기'),
     h('button', { class: 'danger', onclick: clearMeeting }, '이 미팅 데이터 지우기'),
   ));
   if (rec.approved) root.append(approvedBox(rec));
@@ -896,9 +923,9 @@ function renderResults() {
 
 function approvedBox(rec) {
   return h('div', { class: 'approved-box', style: 'margin-top:16px' },
-    h('strong', {}, `저장된 승인본 (${new Date(rec.approved.at).toLocaleString('ko-KR')})`),
+    h('strong', {}, `확정한 할 일 (${new Date(rec.approved.at).toLocaleString('ko-KR')})`),
     h('ul', {}, rec.approved.tasks.map((t) => h('li', {}, t.title))),
-    h('div', { class: 'hint' }, '다시 생성해도 승인본은 바뀌지 않아요. [승인본 저장]을 눌러야 바뀝니다.'),
+    h('div', { class: 'hint' }, 'AI 답을 다시 넣어도 이 목록은 그대로예요. [확정하기]를 다시 눌러야 바뀝니다.'),
   );
 }
 
@@ -906,11 +933,11 @@ function approvedBox(rec) {
 function approve() {
   const checked = state.tasks.filter((t) => t._checked).map(({ _checked, ...t }) => t);
   if (!checked.length) {
-    alert('승인할 카드에 체크해 주세요.');
+    alert('확정할 카드에 체크해 주세요.');
     return;
   }
   const { key } = currentKey();
-  if (store.load(key).approved && !confirm('이미 저장된 승인본이 있어요. 지금 체크한 카드로 바꿀까요?')) return;
+  if (store.load(key).approved && !confirm('이미 확정한 할 일이 있어요. 지금 체크한 카드로 바꿀까요?')) return;
   store.approve(key, checked);
   renderResults();
 }
@@ -927,7 +954,7 @@ function exportMd() {
 
 function clearMeeting() {
   const { key, title } = currentKey();
-  if (!confirm(`"${title}"의 생성본과 승인본을 이 브라우저에서 지울까요?`)) return;
+  if (!confirm(`"${title}"의 AI 결과와 확정한 할 일을 이 브라우저에서 지울까요?`)) return;
   store.clear(key);
   state.data = null;
   state.tasks = [];
