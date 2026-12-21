@@ -1,0 +1,31 @@
+```json
+{
+  "tasks": [
+    { "title": "XRD 예약", "kind": "변경",
+      "evidence": [ { "time": "L3", "quote": "바로 예약 잡아." }, { "time": "L4", "quote": "응 내가 XRD 예약할게." }, { "time": "L6", "quote": "그래 목요일 오후로 할게." }, { "time": "L7", "quote": "각도는 2θ 10도에서 80도까지로 하자." }, { "time": "L2", "quote": "어제 다 나왔어. 네 개." } ],
+      "details": { "what": "XRD 측정 예약", "due": "목요일 오후", "condition": "공동기기원 교육 이수 확인", "to_whom": "해당 없음", "specs": "2θ 10도에서 80도, 시료 네 개" },
+      "undecided": [], "hedge": "" },
+    { "title": "공동기기원에 교육 이수 확인 메일", "kind": "새 할 일",
+      "evidence": [ { "time": "L14", "quote": "공동기기원에 메일로 확인해봐." }, { "time": "L15", "quote": "응 확인해볼게." } ],
+      "details": { "what": "XRD 교육 이수 여부 확인", "due": "", "condition": "해당 없음", "to_whom": "공동기기원", "specs": "해당 없음" },
+      "undecided": ["due"], "hedge": "" },
+    { "title": "XRD 그래프 단톡 공유", "kind": "새 할 일",
+      "evidence": [ { "time": "L16", "quote": "결과 나오면 그래프는 같은 축 범위로 그려서 단톡에 올려줘." }, { "time": "L17", "quote": "알겠어, 같은 축으로 그릴게." } ],
+      "details": { "what": "XRD 결과 그래프", "due": "", "condition": "XRD 결과 나오면", "to_whom": "단톡", "specs": "같은 축 범위" },
+      "undecided": ["due"], "hedge": "" },
+    { "title": "SEM 측정 (뺌)", "kind": "취소",
+      "evidence": [ { "time": "L10", "quote": "SEM은 이번엔 빼자. 다음 학기에 하자." }, { "time": "L11", "quote": "오케이 SEM은 뺄게." } ],
+      "details": { "what": "이번엔 SEM 안 함, 다음 학기로", "due": "해당 없음", "condition": "해당 없음", "to_whom": "해당 없음", "specs": "해당 없음" },
+      "undecided": [], "hedge": "" },
+    { "title": "시료 홀더 빌려오기", "kind": "새 할 일",
+      "evidence": [ { "time": "L22", "quote": "옆 연구실 조교님한테 하나 빌려와." }, { "time": "L23", "quote": "응 빌려올게." } ],
+      "details": { "what": "시료 홀더", "due": "", "condition": "해당 없음", "to_whom": "옆 연구실 조교님", "specs": "하나" },
+      "undecided": ["due"], "hedge": "" }
+  ],
+  "conflicts": [
+    { "record": "다음 작업: [대기] XRD 예약 (시료 합성 중)", "meeting": { "time": "L2", "quote": "어제 다 나왔어. 네 개." }, "stage_record": "시료 준비", "stage_meeting": "시료 도착", "question": "시료 네 개가 다 나왔다면 기록의 [대기]를 풀고 단계를 '시료 도착'으로 바꿀까요?" },
+    { "record": "다음 작업: [대기] SEM 측정 (시료 합성 후)", "meeting": { "time": "L10", "quote": "SEM은 이번엔 빼자. 다음 학기에 하자." }, "stage_record": "계획", "stage_meeting": "계획", "question": "기록의 SEM 측정을 다음 학기로 옮길까요?" }
+  ],
+  "not_mine_but_related": []
+}
+```

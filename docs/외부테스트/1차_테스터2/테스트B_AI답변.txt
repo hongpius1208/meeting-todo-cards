@@ -1,0 +1,113 @@
+{
+  "tasks": [
+    {
+      "title": "XRD 예약 (목요일 오후)",
+      "kind": "변경",
+      "evidence": [
+        { "time": "L2", "quote": "어제 다 나왔어. 네 개." },
+        { "time": "L3", "quote": "바로 예약 잡아." },
+        { "time": "L4", "quote": "응 내가 XRD 예약할게." },
+        { "time": "L5", "quote": "목요일 오후가 비어 있더라. 그때로 해." },
+        { "time": "L6", "quote": "그래 목요일 오후로 할게." },
+        { "time": "L7", "quote": "각도는 2θ 10도에서 80도까지로 하자." },
+        { "time": "L12", "quote": "XRD 쓰려면 공동기기원 교육 이수 확인 받아야 하지 않아?" }
+      ],
+      "details": {
+        "what": "XRD 예약",
+        "due": "바로",
+        "condition": "공동기기원 교육 이수 확인 (L12에서 필요한지 질문으로 나옴)",
+        "to_whom": "해당 없음",
+        "specs": "예약 시간: 목요일 오후 / 각도: 2θ 10도에서 80도까지 / 시료: 네 개"
+      },
+      "undecided": [],
+      "hedge": ""
+    },
+    {
+      "title": "공동기기원에 교육 이수 여부 메일로 확인",
+      "kind": "새 할 일",
+      "evidence": [
+        { "time": "L13", "quote": "아 나 이수했는지 기억이 안 나." },
+        { "time": "L14", "quote": "[참석자2]이가 공동기기원에 메일로 확인해봐." },
+        { "time": "L15", "quote": "응 확인해볼게." }
+      ],
+      "details": {
+        "what": "공동기기원 교육 이수 여부를 메일로 확인",
+        "due": "",
+        "condition": "해당 없음",
+        "to_whom": "공동기기원",
+        "specs": "해당 없음"
+      },
+      "undecided": ["due"],
+      "hedge": ""
+    },
+    {
+      "title": "XRD 결과 그래프를 같은 축 범위로 그려 단톡에 올리기",
+      "kind": "새 할 일",
+      "evidence": [
+        { "time": "L16", "quote": "결과 나오면 그래프는 같은 축 범위로 그려서 단톡에 올려줘." },
+        { "time": "L17", "quote": "알겠어, 같은 축으로 그릴게." }
+      ],
+      "details": {
+        "what": "결과 그래프를 같은 축 범위로 그려서 올리기",
+        "due": "",
+        "condition": "결과 나오면",
+        "to_whom": "단톡",
+        "specs": "같은 축 범위"
+      },
+      "undecided": ["due"],
+      "hedge": ""
+    },
+    {
+      "title": "옆 연구실 조교님에게 시료 홀더 빌려오기",
+      "kind": "새 할 일",
+      "evidence": [
+        { "time": "L21", "quote": "시료 홀더가 하나뿐이라 부족해." },
+        { "time": "L22", "quote": "옆 연구실 조교님한테 하나 빌려와. [참석자2]이가." },
+        { "time": "L23", "quote": "응 빌려올게." }
+      ],
+      "details": {
+        "what": "시료 홀더 빌려오기",
+        "due": "",
+        "condition": "해당 없음",
+        "to_whom": "옆 연구실 조교님",
+        "specs": "하나"
+      },
+      "undecided": ["due"],
+      "hedge": ""
+    },
+    {
+      "title": "SEM 측정을 이번에서 빼고 다음 학기로 미루기",
+      "kind": "변경",
+      "evidence": [
+        { "time": "L10", "quote": "SEM은 이번엔 빼자. 다음 학기에 하자." },
+        { "time": "L11", "quote": "오케이 SEM은 뺄게." }
+      ],
+      "details": {
+        "what": "SEM 측정 (이번엔 빼기)",
+        "due": "다음 학기",
+        "condition": "해당 없음",
+        "to_whom": "해당 없음",
+        "specs": "해당 없음"
+      },
+      "undecided": [],
+      "hedge": ""
+    }
+  ],
+  "conflicts": [
+    {
+      "record": "다음 작업: [대기] XRD 예약 (시료 합성 중)",
+      "meeting": { "time": "L2", "quote": "어제 다 나왔어. 네 개." },
+      "stage_record": "시료 준비",
+      "stage_meeting": "시료 도착",
+      "question": "시료 네 개의 합성이 실제로 끝나서 바로 측정할 수 있나요? 기록에는 아직 '시료 합성 중'이고 '합성 조건 2가지 비교 중'으로 되어 있으니, 네 개가 두 조건에서 각각 몇 개인지도 확인하고 기록을 고쳐야 할지 정해 주세요."
+    },
+    {
+      "record": "다음 작업: [대기] SEM 측정 (시료 합성 후)",
+      "meeting": { "time": "L10", "quote": "SEM은 이번엔 빼자. 다음 학기에 하자." },
+      "stage_record": "계획",
+      "stage_meeting": "계획",
+      "question": "기록에는 SEM을 시료 합성이 끝난 뒤에 하는 것으로 되어 있지만, 미팅에서는 다음 학기로 미뤘습니다. 기록의 SEM 일정을 '다음 학기'로 고칠까요?"
+    }
+  ],
+  "not_mine_but_related": []
+}

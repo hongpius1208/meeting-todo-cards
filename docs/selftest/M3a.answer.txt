@@ -1,0 +1,32 @@
+```json
+{
+  "tasks": [
+    { "title": "DEKTAK 두께 측정 예약", "kind": "변경",
+      "evidence": [ { "time": "00:12", "quote": "두께 측정 바로 들어가요." }, { "time": "00:17", "quote": "DEKTAK 예약할게요." }, { "time": "00:20", "quote": "이번 주 금요일 안에 잡아요. 여섯 개면 두 시간이면 되죠?" }, { "time": "00:26", "quote": "네 두 시간으로 잡겠습니다." } ],
+      "details": { "what": "DEKTAK 예약", "due": "이번 주 금요일 안", "condition": "측정 전에 플라즈마 처리 먼저", "to_whom": "해당 없음", "specs": "두 시간, 시료 여섯 개" },
+      "undecided": [], "hedge": "" },
+    { "title": "플라즈마 장비 교육 신청", "kind": "새 할 일",
+      "evidence": [ { "time": "00:45", "quote": "대신 측정 전에 플라즈마 처리를 먼저 해야 하는데" }, { "time": "00:53", "quote": "그럼 교육부터 신청해요." } ],
+      "details": { "what": "플라즈마 장비 교육", "due": "", "condition": "해당 없음", "to_whom": "", "specs": "해당 없음" },
+      "undecided": ["due", "to_whom"], "hedge": "" },
+    { "title": "두께 결과 표 정리", "kind": "새 할 일",
+      "evidence": [ { "time": "01:01", "quote": "두께 나오면 시료별로 세 군데씩 잰 거 표로 정리해서 다음 미팅 때 보여줘요." }, { "time": "01:08", "quote": "네 표로 정리하겠습니다." } ],
+      "details": { "what": "시료별 두께 표", "due": "다음 미팅 때", "condition": "두께 측정 끝난 뒤", "to_whom": "교수님", "specs": "시료별 세 군데씩" },
+      "undecided": [], "hedge": "" },
+    { "title": "접촉각 측정 (뺌)", "kind": "취소",
+      "evidence": [ { "time": "00:38", "quote": "접촉각은 이번엔 빼요." }, { "time": "00:42", "quote": "네 접촉각은 빼겠습니다." } ],
+      "details": { "what": "이번엔 접촉각 안 잼", "due": "해당 없음", "condition": "해당 없음", "to_whom": "해당 없음", "specs": "해당 없음" },
+      "undecided": [], "hedge": "" },
+    { "title": "아세톤 주문", "kind": "새 할 일",
+      "evidence": [ { "time": "01:22", "quote": "주문 좀 해줘요. 큰 거로 두 병." }, { "time": "01:27", "quote": "네 주문하겠습니다." } ],
+      "details": { "what": "아세톤", "due": "", "condition": "해당 없음", "to_whom": "해당 없음", "specs": "큰 거로 두 병" },
+      "undecided": ["due"], "hedge": "" }
+  ],
+  "conflicts": [
+    { "record": "다음 작업: [대기] DEKTAK 두께 측정 예약 (시료 준비 중)", "meeting": { "time": "00:07", "quote": "제가 어제 다 만들어 놨어요. 여섯 개요." }, "stage_record": "시료 준비", "stage_meeting": "시료 도착", "question": "시료 여섯 개가 다 만들어졌다면 기록의 [대기]를 풀고 단계를 바꿀까요?" }
+  ],
+  "not_mine_but_related": [
+    { "time": "00:57", "quote": "네 제가 해줄게요. 시간은 나중에 맞춰요.", "why": "플라즈마 교육을 하은 씨가 해줘야 플라즈마 처리와 DEKTAK 측정을 할 수 있음" }
+  ]
+}
+```
