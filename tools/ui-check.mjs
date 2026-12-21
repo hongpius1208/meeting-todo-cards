@@ -100,6 +100,14 @@ const easy = await evaluate(`({
 })`);
 await evaluate(`document.querySelector('.card .show-na')?.click(); true`);
 const naShown = await evaluate(`[...document.querySelectorAll('.fields textarea.na')].filter(e => e.offsetParent).length`);
+
+// 18. 누구 할 일인지와 할 일 목록이 한눈에 (재테스트: "나"를 잘못 골라도 모름, 한눈에 보기 어려움)
+const glance = await evaluate(`({
+  opt: [...document.querySelectorAll('#me option')].find(o => o.value === '승완')?.textContent || '',
+  head: document.querySelector('.results h2')?.textContent || '',
+  items: [...document.querySelectorAll('.results .glance li')].map(li => li.textContent),
+})`);
+check('18. "나" 목록에 첫 발언, 제목에 누구 할 일, 한눈 요약', /나는 실험 방법 파트/.test(glance.opt) && /^승완의 할 일 2개/.test(glance.head) && glance.items.length === 2 && glance.items.some(t => /17일 밤/.test(t)) && glance.items.some(t => /정해지지 않음/.test(t)), JSON.stringify(glance));
 check('12. 해당 없음 숨김, 근거 접힘, 쉬운 말', easy.naTotal > 0 && easy.naVisible === 0 && naShown > 0 && /해당 없음/.test(easy.toggle) && easy.evClosed && /남이 먼저/.test(easy.heads) && !/선행조건|승인본/.test(easy.heads + easy.hint), JSON.stringify({ ...easy, naShown }));
 
 // 9. 경고 없는 카드는 미리 체크, 경고 있는 카드만 비움 + 제안 기한 표시 (1차 테스터 2: 확인이 귀찮음, 추천 기간)

@@ -94,6 +94,15 @@
   .issues li { font-size: 0.92rem; padding: 6px 8px; border-left: 3px solid var(--danger); background: #fdf0ef; margin-bottom: 4px; }
   .issues li.warn { border-left-color: #c47a00; background: var(--warn-bg); }
   .empty { color: var(--ink-soft); font-size: 0.92rem; padding: 8px 0; }
+  .results .who { margin: 0 0 10px; }
+  .glance { list-style: none; counter-reset: g; margin: 4px 0 18px; padding: 0; border: 1.5px solid var(--rule); border-radius: 6px; }
+  .glance li { counter-increment: g; display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; border-top: 1px solid var(--rule); }
+  .glance li:first-child { border-top: 0; }
+  .glance li::before { content: counter(g); font-weight: 700; color: var(--ink-soft); min-width: 1.2em; }
+  .glance li.warn { box-shadow: inset 4px 0 0 #e8892b; }
+  .glance li .link { flex: 1; text-align: left; font-weight: 700; color: inherit; }
+  .glance .due { font-size: 0.92rem; color: var(--ink-soft); white-space: nowrap; }
+  .glance .undecided-due { background: #ffe94d; color: inherit; padding: 0 6px; }
 
   /* 할 일 카드: 보고서의 표처럼 */
   .results h2 { margin-top: 26px; }

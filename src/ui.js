@@ -61,7 +61,16 @@ function refreshSpeakers(preferred) {
     return;
   }
   sel.append(h('option', { value: '' }, '선택해 주세요'));
-  for (const s of state.parsed.speakers) sel.append(h('option', { value: s, selected: s === prev }, s));
+  // 클로바노트처럼 "참석자 1/2/3"만 있으면 누가 나인지 모르니, 처음 한 말을 같이 보여 준다.
+  const firstLine = (s) => {
+    const u = state.parsed.utterances.find((x) => x.speaker === s && x.text);
+    if (!u) return '';
+    return u.text.length > 26 ? `${u.text.slice(0, 26)}…` : u.text;
+  };
+  for (const s of state.parsed.speakers) {
+    const q = firstLine(s);
+    sel.append(h('option', { value: s, selected: s === prev }, q ? `${s}: "${q}"` : s));
+  }
 }
 
 function loadExample(id) {
@@ -251,7 +260,21 @@ function renderResults() {
     removed = d.removed;
   }
 
-  root.append(h('h2', {}, `내 할 일 ${state.tasks.length}개`));
+  const who = $('me').value;
+  root.append(h('h2', {}, `${who ? `${who}의` : '내'} 할 일 ${state.tasks.length}개`));
+  if (who) {
+    root.append(h('p', { class: 'hint who' }, `"나"를 ${who}(으)로 골랐어요. 다른 사람이면 `,
+      h('button', { class: 'link', onclick: () => goStep(1) }, '① 넣기로 돌아가 다시 고르기'), '.'));
+  }
+  if (state.tasks.length) {
+    const warned = new Set(state.warnings.filter((w) => w.task != null).map((w) => w.task));
+    root.append(h('ol', { class: 'glance' }, state.tasks.map((t, i) => {
+      const due = t.kind === '취소' ? '안 해도 됨' : (t.details?.due || '정해지지 않음');
+      return h('li', { class: warned.has(i) ? 'warn' : '' },
+        h('button', { class: 'link', onclick: () => document.getElementById(`card-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, t.title || '(제목 없음)'),
+        h('span', { class: due === '정해지지 않음' ? 'due undecided-due' : 'due' }, due));
+    })));
+  }
   const general = state.warnings.filter((w) => w.task == null);
   if (general.length) root.append(h('ul', { class: 'issues' }, general.map((w) => h('li', { class: 'warn' }, w.message))));
   const toReview = new Set(state.warnings.filter((w) => w.task != null).map((w) => w.task)).size;
@@ -261,7 +284,7 @@ function renderResults() {
       : '따로 확인할 카드는 없어요. 내 일이 아닌 카드만 체크를 풀고 맨 아래 [확정하기]를 누르세요.'));
   }
   if (!state.tasks.length) root.append(h('p', { class: 'empty' }, 'AI가 내 할 일을 찾지 못했어요. "나"를 제대로 골랐는지 확인해 주세요.'));
-  state.tasks.forEach((t, i) => root.append(taskCard(t, i, diff)));
+  state.tasks.forEach((t, i) => { const c = taskCard(t, i, diff); c.id = `card-${i}`; root.append(c); });
 
   const conflicts = state.data.conflicts || [];
   if (conflicts.length) {
