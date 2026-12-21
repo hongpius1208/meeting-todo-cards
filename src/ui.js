@@ -56,7 +56,8 @@ function refreshSpeakers(preferred) {
   const prev = preferred ?? sel.value;
   sel.replaceChildren();
   if (!state.parsed.speakers.length) {
-    sel.append(h('option', { value: '' }, '녹취록을 먼저 넣어 주세요'));
+    const has = $('transcript').value.trim();
+    sel.append(h('option', { value: '' }, has ? '말한 사람을 못 찾았어요' : '녹취록을 먼저 넣어 주세요'));
     return;
   }
   sel.append(h('option', { value: '' }, '선택해 주세요'));
@@ -78,7 +79,7 @@ function loadExample(id) {
 function namesToMask() {
   const extra = $('mask-names').value.split(',').map((s) => s.trim()).filter(Boolean);
   const speakers = (state.parsed?.speakers ?? []).filter((s) => !/^참석자\s*\d+$/.test(s));
-  return [...speakers, ...extra];
+  return [...withGivenNames(speakers), ...extra];
 }
 
 function makePrompt() {
@@ -407,6 +408,7 @@ function init() {
   // 버튼 하나: 키가 있으면 바로 Claude에 묻고, 없으면 복사해서 물어볼 칸을 연다.
   $('make').addEventListener('click', async () => {
     const msg = !$('transcript').value.trim() ? '녹취록을 먼저 넣어 주세요. 없으면 예시를 골라 보세요.'
+      : !state.parsed?.speakers.length ? '녹취록에서 말한 사람을 못 찾았어요. 줄마다 "이름: 말" 처럼 이름 뒤에 쌍점(:)이 있는지 봐 주세요.'
       : !$('me').value ? '"이 중 나는 누구인가요?"에서 나를 골라 주세요.' : '';
     $('step1-msg').textContent = msg;
     if (msg) return;

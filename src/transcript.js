@@ -4,6 +4,8 @@ const TIME = String.raw`\d{1,2}:\d{2}(?::\d{2})?`;
 const RE_CLOVA_HEAD = new RegExp(String.raw`^([^:\[]{1,20}?)\s+(${TIME})\s*$`);
 const RE_BRACKET = new RegExp(String.raw`^([^:\[]{1,20}?)\s*\[(${TIME})\]\s*(.+)$`);
 const RE_COLON = /^([^:\d\s][^:]{0,19}):\s*(.+)$/;
+// "00:01:02 이름: 말" 또는 "[01:02] 이름: 말" (시각이 이름 앞)
+const RE_TIME_FIRST = new RegExp(String.raw`^\[?(${TIME})\]?\s+([^:\d\s\[][^:]{0,19}):\s*(.+)$`);
 const RE_CUE = new RegExp(String.raw`^(${TIME})(?:[.,]\d+)?\s*-->`);
 
 export function parseTranscript(text) {
@@ -40,6 +42,9 @@ export function parseTranscript(text) {
       inClovaBlock = true;
     } else if (!inClovaBlock && (m = line.match(RE_BRACKET))) {
       start(n, m[1].trim(), m[2], m[3].trim());
+    } else if (!inClovaBlock && (m = line.match(RE_TIME_FIRST))) {
+      start(n, m[2].trim(), m[1], m[3].trim());
+      cueTime = null;
     } else if (!inClovaBlock && (m = line.match(RE_COLON))) {
       start(n, m[1].trim(), cueTime, m[2].trim());
       cueTime = null;
@@ -99,4 +104,10 @@ export function unmaskDeep(value, map) {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, unmaskDeep(v, map)]));
   }
   return value;
+}
+
+// 한국어 미팅에서는 "민재 씨"처럼 성을 빼고 부르는 일이 많다.
+// 성 붙은 세 글자 한글 이름은 이름만 부르는 형태도 같은 사람으로 가린다.
+export function withGivenNames(names) {
+  return names.map((n) => (/^[가-힣]{3}$/.test(n) ? `${n}=${n.slice(1)}` : n));
 }

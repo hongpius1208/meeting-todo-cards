@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseTranscript, refOf, maskNames, unmaskDeep } from '../src/transcript.js';
+import { parseTranscript, refOf, maskNames, unmaskDeep, withGivenNames } from '../src/transcript.js';
 
 test('parses clova format', () => {
   const r = parseTranscript('참석자 1 00:12\n안녕하세요\n\n참석자 2 00:20\n네');
@@ -95,4 +95,25 @@ test('mask tags never look like clova speaker labels', () => {
   assert.ok(!/\[참석자/.test(masked), masked);
   assert.match(masked, /\[이름A\] 씨/);
   assert.match(masked, /\[이름B\]입니다/);
+});
+
+test('time-first colon format reads speaker and time', () => {
+  const r = parseTranscript('00:00:05 한서연: 자 시작할게요.\n00:01:02 최민재: 시료는 다 만들어 놨어요.\n이어지는 말');
+  assert.deepEqual(r.speakers, ['한서연', '최민재']);
+  assert.equal(r.utterances[0].time, '00:00:05');
+  assert.equal(r.utterances[1].text, '시료는 다 만들어 놨어요. 이어지는 말');
+  assert.equal(refOf(r.utterances[1]), '00:01:02');
+});
+
+test('time-first format also accepts brackets around the time', () => {
+  const r = parseTranscript('[01:02] 최민재: 네.');
+  assert.deepEqual(r.speakers, ['최민재']);
+  assert.equal(r.utterances[0].time, '01:02');
+});
+
+test('three-syllable Korean names also hide the given name', () => {
+  assert.deepEqual(withGivenNames(['최민재', '도윤', 'Jamie Park']), ['최민재=민재', '도윤', 'Jamie Park']);
+  const { masked, map } = maskNames('최민재: 네\n한서연: 민재 씨가 해 주세요', withGivenNames(['최민재', '한서연']));
+  assert.ok(!masked.includes('민재'), masked);
+  assert.equal(unmaskDeep(masked, map), '최민재: 네\n한서연: 민재 씨가 해 주세요');
 });
