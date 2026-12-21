@@ -58,6 +58,8 @@ await evaluate(`
   localStorage.clear(); true`);
 
 // 13. 한 번에 한 단계만 (1차 테스터 3, 재검토: 직관적이어야 함)
+const statusField = await evaluate(`(() => { const r = document.getElementById('records'); const l = document.querySelector('label[for=records]')?.textContent || ''; return { visible: !!r.offsetParent, inStep1: r.closest('section.step')?.dataset.step, label: l }; })()`);
+check('14. 내 연구 상황(STATUS) 칸이 ①단계에 바로 보임', statusField.visible && statusField.inStep1 === '1' && /STATUS/.test(statusField.label) && !/대조/.test(statusField.label), JSON.stringify(statusField));
 const stepsAtStart = await evaluate(`[...document.querySelectorAll('section.step')].filter(e => !e.hidden && e.offsetParent).map(e => e.dataset.step).join()`);
 // 1. M2 불러오기
 await evaluate(`const s = document.getElementById('example'); s.value = 'M2'; s.dispatchEvent(new Event('change')); true`);
@@ -139,7 +141,7 @@ check('8. 복사 실패 → 직접 복사 칸 표시', fb.shown && fb.len > 100 
 await evaluate(`const r = document.getElementById('records'); r.value = '## Status\\n- 다음 작업: LFA 시료'; r.dispatchEvent(new Event('input')); const c = document.getElementById('remember-records'); c.checked = true; c.dispatchEvent(new Event('change')); true`);
 await send('Page.reload');
 await sleep(1200);
-const kept = await evaluate(`({ v: document.getElementById('records').value, on: document.getElementById('remember-records').checked, open: document.getElementById('records').closest('details').open })`);
+const kept = await evaluate(`({ v: document.getElementById('records').value, on: document.getElementById('remember-records').checked, open: !!document.getElementById('records').offsetParent })`);
 await evaluate(`const s = document.getElementById('example'); s.value = 'M3a'; s.dispatchEvent(new Event('change')); true`);
 await send('Page.reload');
 await sleep(1200);

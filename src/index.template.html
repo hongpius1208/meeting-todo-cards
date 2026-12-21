@@ -147,6 +147,9 @@
     <textarea id="transcript" spellcheck="false" placeholder="예)&#10;김교수 00:03&#10;자 시작하죠. 승완 씨부터 해볼까요?"></textarea>
     <label for="me">이 중 나는 누구인가요?</label>
     <select id="me"><option value="">녹취록을 먼저 넣어 주세요</option></select>
+    <label for="records">내 연구 상황 (STATUS) <span class="hint">선택. 넣으면 AI가 내 연구 진행 상황을 알고 정리하고, 미팅 내용과 다른 점은 따로 알려 줘요</span></label>
+    <textarea id="records" class="short" spellcheck="false" placeholder="예)&#10;- 다음 작업: [대기] DEKTAK 두께 측정 (시료 준비 중)"></textarea>
+    <label class="check"><input id="remember-records" type="checkbox"> <span>다음에도 쓰게 이 브라우저에 기억하기 <span class="hint">(끄면 지워져요)</span></span></label>
     <details class="more">
       <summary>더 설정하기 (선택)</summary>
       <div class="row">
@@ -155,12 +158,6 @@
       </div>
       <label for="file">녹취록 파일(.txt)로 넣기</label>
       <input id="file" type="file" accept=".txt,text/plain">
-      <details>
-        <summary>내 실험 기록과 대조하기</summary>
-        <label for="records">Status 또는 BRIEF 붙여넣기 <span class="hint">미팅 내용과 기록이 다르면 따로 모아 확인 질문을 만들어요</span></label>
-        <textarea id="records" class="short" spellcheck="false"></textarea>
-        <label class="check"><input id="remember-records" type="checkbox"> 이 브라우저에 기록 기억하기 <span class="hint">끄면 지워져요</span></label>
-      </details>
       <label class="check"><input id="mask" type="checkbox" checked> AI에 보내기 전에 이름 가리기</label>
       <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
     </details>

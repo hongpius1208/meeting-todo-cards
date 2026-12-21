@@ -68,7 +68,6 @@ function loadExample(id) {
   if (!ex) return;
   $('transcript').value = ex.transcript;
   $('records').value = ex.records || '';
-  $('records').closest('details').open = Boolean(ex.records);
   $('m-title').value = ex.label;
   $('m-date').value = '2026-12-11';
   $('mask-names').value = (ex.names || []).join(', ');
