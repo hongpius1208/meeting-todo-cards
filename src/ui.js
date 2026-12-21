@@ -115,7 +115,7 @@ function handleAnswer(raw, aiName) {
   const parsed = parseAnswer(raw);
   if (!parsed.ok) {
     showIssues(parsed.errors);
-    goStep(2);
+    goStep(1);
     return;
   }
   const data = unmaskDeep(parsed.data, state.maskMap);
@@ -123,14 +123,14 @@ function handleAnswer(raw, aiName) {
   showIssues(errors, warnings);
   if (errors.length) {
     renderResults();
-    goStep(2);
+    goStep(1);
     return;
   }
   const { key } = currentKey();
   store.saveGenerated(key, data, aiName || '알 수 없음');
   $('errors').replaceChildren();
   setWorking(data, warnings);
-  goStep(3);
+  goStep(2);
 }
 
 // ---------- 단계 이동: 한 번에 한 단계만 보인다 ----------
@@ -236,8 +236,8 @@ function renderResults() {
   const rec = store.load(key);
 
   if (!state.data) {
-    root.append(h('p', { class: 'empty' }, '아직 카드가 없어요. 2단계에서 AI 답을 붙여넣으면 여기에 내 할 일이 나와요.'));
-    root.append(h('div', { class: 'next' }, h('button', { class: 'primary', onclick: () => goStep(2) }, 'AI에게 묻기로 가기')));
+    root.append(h('p', { class: 'empty' }, '아직 카드가 없어요. 녹취록을 넣고 [할 일 정리하기]를 누르면 여기에 내 할 일이 나와요.'));
+    root.append(h('div', { class: 'next' }, h('button', { class: 'primary', onclick: () => goStep(1) }, '넣기로 가기')));
     if (rec.approved) root.append(approvedBox(rec));
     return;
   }
@@ -351,15 +351,33 @@ function initRememberRecords() {
   });
 }
 
-// ---------- 연결 ----------
-function selectTab(which) {
-  for (const t of ['copy', 'auto']) {
-    $(`tab-${t}`).setAttribute('aria-selected', String(t === which));
-    $(`pane-${t}`).hidden = t !== which;
-    $(`tab-${t}`).hidden = t === which;
+// 키가 없을 때: 프롬프트를 복사하고, 막히면 직접 복사할 칸을 연다.
+async function copyPromptFlow() {
+  const fb = $('prompt-fallback');
+  fb.hidden = true;
+  let prompt;
+  try {
+    prompt = makePrompt();
+  } catch (err) {
+    $('copy-status').className = 'status';
+    $('copy-status').textContent = err.message;
+    return;
   }
+  if (await copyText(prompt)) {
+    $('copy-status').className = 'status ok';
+    $('copy-status').textContent = `AI에게 보낼 내용을 복사해 두었어요 (${prompt.length.toLocaleString()}자).`;
+    return;
+  }
+  // 브라우저가 복사를 막으면(창이 포커스를 잃었을 때 등) 직접 복사할 칸을 연다.
+  fb.value = prompt;
+  fb.hidden = false;
+  fb.focus();
+  fb.select();
+  $('copy-status').className = 'status';
+  $('copy-status').textContent = '브라우저가 자동 복사를 막았어요. 아래 칸이 선택되어 있으니 Ctrl+C(휴대폰은 길게 눌러 복사)로 직접 복사하세요. [다시 복사하기]를 눌러도 됩니다.';
 }
 
+// ---------- 연결 ----------
 function init() {
   for (const ex of EXAMPLES) $('example').append(h('option', { value: ex.id }, ex.label));
   $('m-date').value = new Date().toISOString().slice(0, 10);
@@ -376,30 +394,7 @@ function init() {
     if (!$('m-title').value) $('m-title').value = f.name.replace(/\.txt$/i, '');
     refreshSpeakers();
   });
-  $('copy-prompt').addEventListener('click', async () => {
-    const fb = $('prompt-fallback');
-    fb.hidden = true;
-    let prompt;
-    try {
-      prompt = makePrompt();
-    } catch (err) {
-      $('copy-status').className = 'status';
-      $('copy-status').textContent = err.message;
-      return;
-    }
-    if (await copyText(prompt)) {
-      $('copy-status').className = 'status ok';
-      $('copy-status').textContent = `복사했어요 (${prompt.length.toLocaleString()}자). 이제 AI 대화창에 붙여넣으세요.`;
-      return;
-    }
-    // 브라우저가 복사를 막으면(창이 포커스를 잃었을 때 등) 직접 복사할 칸을 연다.
-    fb.value = prompt;
-    fb.hidden = false;
-    fb.focus();
-    fb.select();
-    $('copy-status').className = 'status';
-    $('copy-status').textContent = '브라우저가 자동 복사를 막았어요. 아래 칸이 선택되어 있으니 Ctrl+C(휴대폰은 길게 눌러 복사)로 직접 복사하세요. [프롬프트 복사]를 한 번 더 눌러도 됩니다.';
-  });
+  $('copy-prompt').addEventListener('click', copyPromptFlow);
   $('check-answer').addEventListener('click', () => {
     if (!$('answer').value.trim()) {
       showIssues([{ message: 'AI 답을 먼저 붙여넣어 주세요.' }]);
@@ -407,16 +402,29 @@ function init() {
     }
     handleAnswer($('answer').value, $('ai-name').value.trim());
   });
-  $('to-step2').addEventListener('click', () => {
-    const msg = !$('transcript').value.trim() ? '녹취록을 먼저 붙여넣어 주세요. 없으면 예시를 골라 보세요.'
+  document.querySelectorAll('.stepper button').forEach((b) => b.addEventListener('click', () => goStep(Number(b.dataset.go))));
+  const auto = typeof initAuto === 'function' ? initAuto({ makePrompt, handleAnswer }) : null;
+  // 버튼 하나: 키가 있으면 바로 Claude에 묻고, 없으면 복사해서 물어볼 칸을 연다.
+  $('make').addEventListener('click', async () => {
+    const msg = !$('transcript').value.trim() ? '녹취록을 먼저 넣어 주세요. 없으면 예시를 골라 보세요.'
       : !$('me').value ? '"이 중 나는 누구인가요?"에서 나를 골라 주세요.' : '';
     $('step1-msg').textContent = msg;
-    if (!msg) goStep(2);
+    if (msg) return;
+    if (auto && $('api-key').value.trim()) {
+      $('handoff').hidden = true;
+      await auto.run();
+      return;
+    }
+    $('handoff').hidden = false;
+    await copyPromptFlow();
+    $('handoff').scrollIntoView({ block: 'start' });
   });
-  document.querySelectorAll('.stepper button').forEach((b) => b.addEventListener('click', () => goStep(Number(b.dataset.go))));
-  $('tab-copy').addEventListener('click', () => selectTab('copy'));
-  $('tab-auto').addEventListener('click', () => selectTab('auto'));
-  if (typeof initAuto === 'function') initAuto({ makePrompt, handleAnswer });
+  $('records-file').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    $('records').value = await f.text();
+    $('records').dispatchEvent(new Event('input'));
+  });
   window.addEventListener('resize', fitAllFields);
   renderResults();
 }

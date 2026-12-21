@@ -41,7 +41,7 @@ export async function callClaude({ apiKey, model = DEFAULT_MODEL, prompt, fetchI
     const hint = STATUS_HINT[res.status] ?? '알 수 없는 오류예요.';
     throw new Error(`${hint} (상태 코드 ${res.status}: ${body?.error?.message ?? ''})`);
   }
-  if (body.stop_reason === 'refusal') throw new Error('Claude가 이 요청을 거절했어요. 녹취록 내용을 확인하거나 복사 모드를 써 주세요.');
+  if (body.stop_reason === 'refusal') throw new Error('Claude가 이 요청을 거절했어요. 녹취록 내용을 확인하거나, API 키 칸을 비우고 다시 눌러 직접 물어봐 주세요.');
   const text = (body.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('');
   if (body.stop_reason === 'max_tokens') throw new Error('답이 길어서 중간에 잘렸어요. 녹취록을 나눠서 넣어 주세요.');
   return text;
@@ -61,8 +61,9 @@ export function initAuto({ makePrompt, handleAnswer }) {
     if (save.checked && keyInput.value.trim()) localStorage.setItem(KEY_STORAGE, keyInput.value.trim());
     if (!save.checked) localStorage.removeItem(KEY_STORAGE);
   });
-  document.getElementById('run-auto').addEventListener('click', async (e) => {
-    const button = e.currentTarget;
+  // [할 일 정리하기]가 키가 있을 때 부른다.
+  const run = async () => {
+    const button = document.getElementById('make');
     status.className = 'status';
     try {
       const prompt = makePrompt();
@@ -71,12 +72,13 @@ export function initAuto({ makePrompt, handleAnswer }) {
       status.textContent = 'Claude가 녹취록을 읽고 있어요. 1~2분 걸릴 수 있어요.';
       const answer = await callClaude({ apiKey: keyInput.value, prompt });
       status.className = 'status ok';
-      status.textContent = '분석이 끝났어요. 할 일 카드를 확인하세요.';
+      status.textContent = '정리가 끝났어요.';
       handleAnswer(answer, `Claude (${DEFAULT_MODEL}, 자동 모드)`);
     } catch (err) {
       status.textContent = err.message;
     } finally {
       button.disabled = false;
     }
-  });
+  };
+  return { run };
 }

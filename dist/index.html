@@ -57,6 +57,11 @@
   .links a { margin-right: 14px; color: var(--accent); font-weight: 700; }
   .mode-switch { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 6px; }
   .privacy { margin-top: 40px; }
+  label.file { font-weight: 400; font-size: 0.9rem; color: var(--ink-soft); margin-top: 4px; }
+  label.file input { display: block; margin-top: 2px; font-size: 0.88rem; }
+  .handoff { margin-top: 22px; border: 1px solid var(--line); border-left: 4px solid var(--marker); padding: 14px 16px 16px; }
+  .handoff h3 { margin: 0 0 6px; font-size: 1.1rem; }
+  .links button.link { margin-left: 4px; }
   label { display: block; font-size: 0.9rem; font-weight: 700; margin: 12px 0 4px; }
   .hint { font-size: 0.9rem; color: var(--ink-soft); font-weight: 400; }
   textarea, input[type=text], input[type=password], input[type=date], select {
@@ -133,78 +138,67 @@
   <h1>미팅 할 일 카드</h1>
   <p>미팅 녹취록에서 <strong>내 할 일만</strong> 골라 카드로 만들어 줍니다.</p>
   <nav class="stepper" aria-label="진행 단계">
-    <button data-go="1" aria-current="step"><span class="num">1</span>녹취록</button>
-    <button data-go="2"><span class="num">2</span>AI에게 묻기</button>
-    <button data-go="3"><span class="num">3</span>할 일 확인</button>
+    <button data-go="1" aria-current="step"><span class="num">1</span>넣기</button>
+    <button data-go="2"><span class="num">2</span>할 일 확인</button>
   </nav>
 </header>
 <main>
   <section class="step" data-step="1" aria-labelledby="s1">
-    <h2 id="s1">미팅 녹취록을 붙여넣어 주세요</h2>
-    <p class="lead">클로바노트나 Zoom에서 받은 녹취록 글을 그대로 붙여넣으면 돼요. 없으면 <label for="example" class="inline">예시</label>로 해 보세요.</p>
+    <h2 id="s1">녹취록과 내 연구 상황을 넣어 주세요</h2>
+    <p class="lead">넣고 [할 일 정리하기]를 누르면 내 할 일만 카드로 정리해 줘요. 처음이면 <label for="example" class="inline">예시</label>로 해 보세요.</p>
     <select id="example" class="example"><option value="">예시 고르기 (선택)</option></select>
-    <label for="transcript" class="sr">녹취록</label>
-    <textarea id="transcript" spellcheck="false" placeholder="예)&#10;김교수 00:03&#10;자 시작하죠. 승완 씨부터 해볼까요?"></textarea>
+
+    <label for="transcript">미팅 녹취록</label>
+    <textarea id="transcript" spellcheck="false" placeholder="클로바노트나 Zoom 녹취록을 그대로 붙여넣기&#10;예)&#10;김교수 00:03&#10;자 시작하죠. 승완 씨부터 해볼까요?"></textarea>
+    <label class="file">녹취록 파일(.txt)로 넣기 <input id="file" type="file" accept=".txt,.vtt,text/plain"></label>
+
     <label for="me">이 중 나는 누구인가요?</label>
     <select id="me"><option value="">녹취록을 먼저 넣어 주세요</option></select>
-    <label for="records">내 연구 상황 (STATUS) <span class="hint">선택. 넣으면 AI가 내 연구 진행 상황을 알고 정리하고, 미팅 내용과 다른 점은 따로 알려 줘요</span></label>
-    <textarea id="records" class="short" spellcheck="false" placeholder="예)&#10;- 다음 작업: [대기] DEKTAK 두께 측정 (시료 준비 중)"></textarea>
+
+    <label for="records">내 연구 상황 (STATUS.md) <span class="hint">선택. 넣으면 내 연구 진행 상황을 알고 정리하고, 미팅 내용과 다른 점은 따로 알려 줘요</span></label>
+    <textarea id="records" class="short" spellcheck="false" placeholder="STATUS.md 내용을 붙여넣기&#10;예) - 다음 작업: [대기] DEKTAK 두께 측정 (시료 준비 중)"></textarea>
+    <label class="file">STATUS.md 파일로 넣기 <input id="records-file" type="file" accept=".md,.txt,text/markdown,text/plain"></label>
     <label class="check"><input id="remember-records" type="checkbox"> <span>다음에도 쓰게 이 브라우저에 기억하기 <span class="hint">(끄면 지워져요)</span></span></label>
+
     <details class="more">
       <summary>더 설정하기 (선택)</summary>
       <div class="row">
         <div><label for="m-title">미팅 이름</label><input id="m-title" type="text" placeholder="예) 12월 둘째 주 랩미팅"></div>
         <div><label for="m-date">날짜</label><input id="m-date" type="date"></div>
       </div>
-      <label for="file">녹취록 파일(.txt)로 넣기</label>
-      <input id="file" type="file" accept=".txt,text/plain">
       <label class="check"><input id="mask" type="checkbox" checked> AI에 보내기 전에 이름 가리기</label>
       <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
+      <label for="api-key">Anthropic API 키 <span class="hint">넣어 두면 복사·붙여넣기 없이 버튼 하나로 바로 정리돼요. 쓴 만큼 요금이 나가요</span></label>
+      <input id="api-key" type="password" autocomplete="off" placeholder="없으면 비워 두세요">
+      <label class="check"><input id="save-key" type="checkbox"> 이 브라우저에 키 기억하기</label>
     </details>
-    <p id="step1-msg" class="status" role="status"></p>
-    <div class="next"><button id="to-step2" class="primary big">다음: AI에게 묻기</button></div>
-  </section>
 
-  <section class="step" data-step="2" aria-labelledby="s2" hidden>
-    <h2 id="s2">AI에게 물어보세요</h2>
-    <div id="pane-copy">
+    <p id="step1-msg" class="status" role="status"></p>
+    <div class="next"><button id="make" class="primary big">할 일 정리하기</button></div>
+    <div id="auto-status" class="status" role="status"></div>
+
+    <div id="handoff" class="handoff" hidden>
+      <h3>AI에게 한 번만 물어봐 주세요</h3>
+      <div id="copy-status" class="status" role="status"></div>
+      <textarea id="prompt-fallback" class="short" readonly hidden aria-label="직접 복사할 내용"></textarea>
       <ol class="todo">
         <li>
-          <p>아래 버튼으로 질문(프롬프트)을 복사하세요.</p>
-          <button id="copy-prompt" class="primary">프롬프트 복사</button>
-          <div id="copy-status" class="status" role="status"></div>
-          <textarea id="prompt-fallback" class="short" readonly hidden aria-label="직접 복사할 프롬프트"></textarea>
-        </li>
-        <li>
-          <p>평소 쓰는 AI의 <strong>새 대화</strong>에 붙여넣고 보내세요.</p>
-          <p class="links"><a href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기</a> <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기</a></p>
+          <p>Claude나 ChatGPT의 <strong>새 대화</strong>에 붙여넣고 보내세요.</p>
+          <p class="links"><a href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기</a> <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기</a> <button id="copy-prompt" class="link">다시 복사하기</button></p>
         </li>
         <li>
           <p>AI 답을 <strong>전부</strong> 복사해 여기에 붙여넣으세요.</p>
           <label for="answer" class="sr">AI 답</label>
           <textarea id="answer" class="short" spellcheck="false" placeholder="AI 답 붙여넣기"></textarea>
-          <label for="ai-name">사용한 AI <span class="hint">(선택)</span></label>
-          <input id="ai-name" type="text" placeholder="예) Claude, ChatGPT" value="">
+          <input id="ai-name" type="hidden" value="">
         </li>
       </ol>
-      <ul id="errors" class="issues" aria-live="polite"></ul>
-      <div class="next"><button id="check-answer" class="primary big">할 일 카드 만들기</button></div>
+      <div class="next"><button id="check-answer" class="primary big">카드 만들기</button></div>
     </div>
-    <div id="pane-auto" hidden>
-      <p class="lead">내 Anthropic API 키로 Claude에 바로 보냅니다. 키는 이 창을 닫으면 지워져요.</p>
-      <label for="api-key">API 키</label>
-      <input id="api-key" type="password" autocomplete="off">
-      <label class="check"><input id="save-key" type="checkbox"> 이 컴퓨터에 키 저장</label>
-      <div class="next"><button id="run-auto" class="primary big">할 일 카드 만들기</button></div>
-      <div id="auto-status" class="status" role="status"></div>
-    </div>
-    <p class="mode-switch">
-      <button id="tab-copy" class="link" aria-selected="true" hidden>복사해서 묻기로 돌아가기</button>
-      <button id="tab-auto" class="link" aria-selected="false">API 키가 있으면 복사 없이 바로 묻기</button>
-    </p>
+    <ul id="errors" class="issues" aria-live="polite"></ul>
   </section>
 
-  <section class="step results" data-step="3" id="results" aria-label="할 일 확인" hidden>
+  <section class="step results" data-step="2" id="results" aria-label="할 일 확인" hidden>
     <p class="empty">녹취록을 넣고 AI 답을 확인하면 여기에 내 할 일 카드가 나옵니다.</p>
   </section>
   <p class="privacy">이 파일은 내 컴퓨터에서만 돌아갑니다. 녹취록은 내가 고른 AI에만 보내지고, 결과는 이 브라우저에만 저장됩니다. 녹음 전에는 참석자 동의를 받아 주세요.</p>
@@ -630,7 +624,7 @@ async function callClaude({ apiKey, model = DEFAULT_MODEL, prompt, fetchImpl = f
     const hint = STATUS_HINT[res.status] ?? '알 수 없는 오류예요.';
     throw new Error(`${hint} (상태 코드 ${res.status}: ${body?.error?.message ?? ''})`);
   }
-  if (body.stop_reason === 'refusal') throw new Error('Claude가 이 요청을 거절했어요. 녹취록 내용을 확인하거나 복사 모드를 써 주세요.');
+  if (body.stop_reason === 'refusal') throw new Error('Claude가 이 요청을 거절했어요. 녹취록 내용을 확인하거나, API 키 칸을 비우고 다시 눌러 직접 물어봐 주세요.');
   const text = (body.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('');
   if (body.stop_reason === 'max_tokens') throw new Error('답이 길어서 중간에 잘렸어요. 녹취록을 나눠서 넣어 주세요.');
   return text;
@@ -650,8 +644,9 @@ function initAuto({ makePrompt, handleAnswer }) {
     if (save.checked && keyInput.value.trim()) localStorage.setItem(KEY_STORAGE, keyInput.value.trim());
     if (!save.checked) localStorage.removeItem(KEY_STORAGE);
   });
-  document.getElementById('run-auto').addEventListener('click', async (e) => {
-    const button = e.currentTarget;
+  // [할 일 정리하기]가 키가 있을 때 부른다.
+  const run = async () => {
+    const button = document.getElementById('make');
     status.className = 'status';
     try {
       const prompt = makePrompt();
@@ -660,14 +655,15 @@ function initAuto({ makePrompt, handleAnswer }) {
       status.textContent = 'Claude가 녹취록을 읽고 있어요. 1~2분 걸릴 수 있어요.';
       const answer = await callClaude({ apiKey: keyInput.value, prompt });
       status.className = 'status ok';
-      status.textContent = '분석이 끝났어요. 할 일 카드를 확인하세요.';
+      status.textContent = '정리가 끝났어요.';
       handleAnswer(answer, `Claude (${DEFAULT_MODEL}, 자동 모드)`);
     } catch (err) {
       status.textContent = err.message;
     } finally {
       button.disabled = false;
     }
-  });
+  };
+  return { run };
 }
 
 // ---- ui.js ----
@@ -788,7 +784,7 @@ function handleAnswer(raw, aiName) {
   const parsed = parseAnswer(raw);
   if (!parsed.ok) {
     showIssues(parsed.errors);
-    goStep(2);
+    goStep(1);
     return;
   }
   const data = unmaskDeep(parsed.data, state.maskMap);
@@ -796,14 +792,14 @@ function handleAnswer(raw, aiName) {
   showIssues(errors, warnings);
   if (errors.length) {
     renderResults();
-    goStep(2);
+    goStep(1);
     return;
   }
   const { key } = currentKey();
   store.saveGenerated(key, data, aiName || '알 수 없음');
   $('errors').replaceChildren();
   setWorking(data, warnings);
-  goStep(3);
+  goStep(2);
 }
 
 // ---------- 단계 이동: 한 번에 한 단계만 보인다 ----------
@@ -909,8 +905,8 @@ function renderResults() {
   const rec = store.load(key);
 
   if (!state.data) {
-    root.append(h('p', { class: 'empty' }, '아직 카드가 없어요. 2단계에서 AI 답을 붙여넣으면 여기에 내 할 일이 나와요.'));
-    root.append(h('div', { class: 'next' }, h('button', { class: 'primary', onclick: () => goStep(2) }, 'AI에게 묻기로 가기')));
+    root.append(h('p', { class: 'empty' }, '아직 카드가 없어요. 녹취록을 넣고 [할 일 정리하기]를 누르면 여기에 내 할 일이 나와요.'));
+    root.append(h('div', { class: 'next' }, h('button', { class: 'primary', onclick: () => goStep(1) }, '넣기로 가기')));
     if (rec.approved) root.append(approvedBox(rec));
     return;
   }
@@ -1024,15 +1020,33 @@ function initRememberRecords() {
   });
 }
 
-// ---------- 연결 ----------
-function selectTab(which) {
-  for (const t of ['copy', 'auto']) {
-    $(`tab-${t}`).setAttribute('aria-selected', String(t === which));
-    $(`pane-${t}`).hidden = t !== which;
-    $(`tab-${t}`).hidden = t === which;
+// 키가 없을 때: 프롬프트를 복사하고, 막히면 직접 복사할 칸을 연다.
+async function copyPromptFlow() {
+  const fb = $('prompt-fallback');
+  fb.hidden = true;
+  let prompt;
+  try {
+    prompt = makePrompt();
+  } catch (err) {
+    $('copy-status').className = 'status';
+    $('copy-status').textContent = err.message;
+    return;
   }
+  if (await copyText(prompt)) {
+    $('copy-status').className = 'status ok';
+    $('copy-status').textContent = `AI에게 보낼 내용을 복사해 두었어요 (${prompt.length.toLocaleString()}자).`;
+    return;
+  }
+  // 브라우저가 복사를 막으면(창이 포커스를 잃었을 때 등) 직접 복사할 칸을 연다.
+  fb.value = prompt;
+  fb.hidden = false;
+  fb.focus();
+  fb.select();
+  $('copy-status').className = 'status';
+  $('copy-status').textContent = '브라우저가 자동 복사를 막았어요. 아래 칸이 선택되어 있으니 Ctrl+C(휴대폰은 길게 눌러 복사)로 직접 복사하세요. [다시 복사하기]를 눌러도 됩니다.';
 }
 
+// ---------- 연결 ----------
 function init() {
   for (const ex of EXAMPLES) $('example').append(h('option', { value: ex.id }, ex.label));
   $('m-date').value = new Date().toISOString().slice(0, 10);
@@ -1049,30 +1063,7 @@ function init() {
     if (!$('m-title').value) $('m-title').value = f.name.replace(/\.txt$/i, '');
     refreshSpeakers();
   });
-  $('copy-prompt').addEventListener('click', async () => {
-    const fb = $('prompt-fallback');
-    fb.hidden = true;
-    let prompt;
-    try {
-      prompt = makePrompt();
-    } catch (err) {
-      $('copy-status').className = 'status';
-      $('copy-status').textContent = err.message;
-      return;
-    }
-    if (await copyText(prompt)) {
-      $('copy-status').className = 'status ok';
-      $('copy-status').textContent = `복사했어요 (${prompt.length.toLocaleString()}자). 이제 AI 대화창에 붙여넣으세요.`;
-      return;
-    }
-    // 브라우저가 복사를 막으면(창이 포커스를 잃었을 때 등) 직접 복사할 칸을 연다.
-    fb.value = prompt;
-    fb.hidden = false;
-    fb.focus();
-    fb.select();
-    $('copy-status').className = 'status';
-    $('copy-status').textContent = '브라우저가 자동 복사를 막았어요. 아래 칸이 선택되어 있으니 Ctrl+C(휴대폰은 길게 눌러 복사)로 직접 복사하세요. [프롬프트 복사]를 한 번 더 눌러도 됩니다.';
-  });
+  $('copy-prompt').addEventListener('click', copyPromptFlow);
   $('check-answer').addEventListener('click', () => {
     if (!$('answer').value.trim()) {
       showIssues([{ message: 'AI 답을 먼저 붙여넣어 주세요.' }]);
@@ -1080,16 +1071,29 @@ function init() {
     }
     handleAnswer($('answer').value, $('ai-name').value.trim());
   });
-  $('to-step2').addEventListener('click', () => {
-    const msg = !$('transcript').value.trim() ? '녹취록을 먼저 붙여넣어 주세요. 없으면 예시를 골라 보세요.'
+  document.querySelectorAll('.stepper button').forEach((b) => b.addEventListener('click', () => goStep(Number(b.dataset.go))));
+  const auto = typeof initAuto === 'function' ? initAuto({ makePrompt, handleAnswer }) : null;
+  // 버튼 하나: 키가 있으면 바로 Claude에 묻고, 없으면 복사해서 물어볼 칸을 연다.
+  $('make').addEventListener('click', async () => {
+    const msg = !$('transcript').value.trim() ? '녹취록을 먼저 넣어 주세요. 없으면 예시를 골라 보세요.'
       : !$('me').value ? '"이 중 나는 누구인가요?"에서 나를 골라 주세요.' : '';
     $('step1-msg').textContent = msg;
-    if (!msg) goStep(2);
+    if (msg) return;
+    if (auto && $('api-key').value.trim()) {
+      $('handoff').hidden = true;
+      await auto.run();
+      return;
+    }
+    $('handoff').hidden = false;
+    await copyPromptFlow();
+    $('handoff').scrollIntoView({ block: 'start' });
   });
-  document.querySelectorAll('.stepper button').forEach((b) => b.addEventListener('click', () => goStep(Number(b.dataset.go))));
-  $('tab-copy').addEventListener('click', () => selectTab('copy'));
-  $('tab-auto').addEventListener('click', () => selectTab('auto'));
-  if (typeof initAuto === 'function') initAuto({ makePrompt, handleAnswer });
+  $('records-file').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    $('records').value = await f.text();
+    $('records').dispatchEvent(new Event('input'));
+  });
   window.addEventListener('resize', fitAllFields);
   renderResults();
 }

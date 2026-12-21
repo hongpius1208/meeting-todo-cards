@@ -67,6 +67,12 @@ const speakers = await evaluate(`[...document.querySelectorAll('#me option')].ma
 const me = await evaluate(`document.getElementById('me').value`);
 check('1. M2 불러오기 → 화자 목록에 승완', speakers.includes('승완') && me === '승완', `화자 ${speakers.filter(Boolean).join(', ')}, 선택 ${me}`);
 
+// 15. 버튼 하나: 키가 없으면 [할 일 정리하기]가 프롬프트를 복사하고 답 붙여넣을 칸을 연다 (본인 확인: AI에게 맡기기가 뭔지 모르겠음)
+await evaluate(`window.__copied = null; document.getElementById('make').click(); true`);
+await sleep(300);
+const oneBtn = await evaluate(`({ copied: (window.__copied || '').includes('## 나'), handoff: !!document.getElementById('handoff')?.offsetParent, jargon: /복사 모드|자동 모드|AI에게 맡기기/.test(document.body.innerText), statusFile: document.getElementById('records-file')?.accept || '' })`);
+check('15. [할 일 정리하기] 하나로: 복사 + 답 칸 열림, 어려운 말 없음, STATUS 파일 넣기', oneBtn.copied && oneBtn.handoff && !oneBtn.jargon && /\.md/.test(oneBtn.statusFile), JSON.stringify(oneBtn));
+
 // 2. 이름 가리기
 await evaluate(`document.getElementById('copy-prompt').click(); true`);
 await sleep(200);
@@ -108,7 +114,7 @@ await evaluate(`document.getElementById('answer').value = '그냥 문장입니�
 await sleep(100);
 const errText = await evaluate(`document.getElementById('errors').innerText`);
 const stepsAfterBad = await evaluate(`[...document.querySelectorAll('section.step')].filter(e => !e.hidden && e.offsetParent).map(e => e.dataset.step).join()`);
-check('13. 한 단계씩: 처음 ①, 카드 나오면 ③, 답이 틀리면 ②에 머묾', stepsAtStart === '1' && stepsAfterCards === '3' && stepsAfterBad === '2', `${stepsAtStart} / ${stepsAfterCards} / ${stepsAfterBad}`);
+check('13. 두 단계: 처음 ① 넣기, 카드 나오면 ② 확인, 답이 틀리면 ①에 머묾', stepsAtStart === '1' && stepsAfterCards === '2' && stepsAfterBad === '1', `${stepsAtStart} / ${stepsAfterCards} / ${stepsAfterBad}`);
 check('4. 엉터리 답 → 오류 표시', /JSON을 읽지 못했어요/.test(errText), errText.slice(0, 40));
 
 // 5. 승인 → 재생성 → 승인본 유지, 배지
@@ -135,6 +141,13 @@ await evaluate(`navigator.clipboard.writeText = async () => { throw new Error('D
 await sleep(300);
 const fb = await evaluate(`({ shown: !document.getElementById('prompt-fallback').hidden, len: document.getElementById('prompt-fallback').value.length, msg: document.getElementById('copy-status').textContent })`);
 check('8. 복사 실패 → 직접 복사 칸 표시', fb.shown && fb.len > 100 && /직접 복사/.test(fb.msg) && !/Document/.test(fb.msg), fb.msg.slice(0, 40));
+
+// 16. API 키가 있으면 [할 일 정리하기]만 누르면 바로 카드 (가짜 응답으로 확인, 실제 요청 없음)
+await evaluate(`window.__realFetch = window.fetch; window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: ${JSON.stringify(fixture)} }] }) }); document.getElementById('api-key').value = 'test-key'; document.getElementById('make').click(); true`);
+await sleep(600);
+const autoRun = await evaluate(`({ step: [...document.querySelectorAll('section.step')].filter(e => !e.hidden).map(e => e.dataset.step).join(), cards: document.querySelectorAll('.card').length })`);
+await evaluate(`window.fetch = window.__realFetch; document.getElementById('api-key').value = ''; true`);
+check('16. 키가 있으면 버튼 하나로 바로 카드', autoRun.step === '2' && autoRun.cards === 2, JSON.stringify(autoRun));
 
 // 7. 네트워크
 // 10. 실험 기록 기억하기: 켜면 새로 열어도 남고, 끄면 지워짐 (폰에서 매번 붙여넣지 않게)
