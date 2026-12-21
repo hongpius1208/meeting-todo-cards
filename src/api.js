@@ -71,7 +71,7 @@ export function initAuto({ makePrompt, handleAnswer }) {
       status.textContent = 'Claude가 녹취록을 읽고 있어요. 1~2분 걸릴 수 있어요.';
       const answer = await callClaude({ apiKey: keyInput.value, prompt });
       status.className = 'status ok';
-      status.textContent = '분석이 끝났어요. 오른쪽 카드를 확인하세요.';
+      status.textContent = '분석이 끝났어요. 할 일 카드를 확인하세요.';
       handleAnswer(answer, `Claude (${DEFAULT_MODEL}, 자동 모드)`);
     } catch (err) {
       status.textContent = err.message;
