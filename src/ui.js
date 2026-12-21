@@ -116,6 +116,7 @@ function handleAnswer(raw, aiName) {
   const parsed = parseAnswer(raw);
   if (!parsed.ok) {
     showIssues(parsed.errors);
+    goStep(2);
     return;
   }
   const data = unmaskDeep(parsed.data, state.maskMap);
@@ -123,11 +124,25 @@ function handleAnswer(raw, aiName) {
   showIssues(errors, warnings);
   if (errors.length) {
     renderResults();
+    goStep(2);
     return;
   }
   const { key } = currentKey();
   store.saveGenerated(key, data, aiName || '알 수 없음');
+  $('errors').replaceChildren();
   setWorking(data, warnings);
+  goStep(3);
+}
+
+// ---------- 단계 이동: 한 번에 한 단계만 보인다 ----------
+function goStep(n) {
+  document.querySelectorAll('section.step').forEach((sec) => { sec.hidden = sec.dataset.step !== String(n); });
+  document.querySelectorAll('.stepper button').forEach((b) => {
+    if (b.dataset.go === String(n)) b.setAttribute('aria-current', 'step');
+    else b.removeAttribute('aria-current');
+  });
+  fitAllFields();
+  window.scrollTo(0, 0);
 }
 
 function setWorking(data, warnings) {
@@ -209,7 +224,7 @@ function taskCard(t, i, diff) {
       h('ul', { class: 'evidence' }, t.evidence.map((ev) => h('li', {}, h('span', { class: 't' }, ev.time), `"${ev.quote}"`))),
     ) : null,
     h('div', { class: 'card-foot' },
-      h('span', { class: 'hint' }, '체크한 카드만 확정돼요'),
+      h('span', {}),
       h('button', { class: 'danger', onclick: () => { state.tasks.splice(i, 1); state.warnings = state.warnings.filter((w) => w.task !== i).map((w) => (w.task > i ? { ...w, task: w.task - 1 } : w)); renderResults(); } }, '카드 삭제'),
     ),
   );
@@ -222,7 +237,8 @@ function renderResults() {
   const rec = store.load(key);
 
   if (!state.data) {
-    root.append(h('p', { class: 'empty' }, '녹취록을 넣고 AI 답을 확인하면 여기에 내 할 일 카드가 나옵니다.'));
+    root.append(h('p', { class: 'empty' }, '아직 카드가 없어요. 2단계에서 AI 답을 붙여넣으면 여기에 내 할 일이 나와요.'));
+    root.append(h('div', { class: 'next' }, h('button', { class: 'primary', onclick: () => goStep(2) }, 'AI에게 묻기로 가기')));
     if (rec.approved) root.append(approvedBox(rec));
     return;
   }
@@ -235,12 +251,14 @@ function renderResults() {
     removed = d.removed;
   }
 
-  root.append(h('h2', {}, `③ 내 할 일 ${state.tasks.length}개 확인하기`));
+  root.append(h('h2', {}, `내 할 일 ${state.tasks.length}개`));
+  const general = state.warnings.filter((w) => w.task == null);
+  if (general.length) root.append(h('ul', { class: 'issues' }, general.map((w) => h('li', { class: 'warn' }, w.message))));
   const toReview = new Set(state.warnings.filter((w) => w.task != null).map((w) => w.task)).size;
   if (state.tasks.length) {
     root.append(h('p', { id: 'review-summary', class: 'hint' }, toReview
       ? `확인할 카드 ${toReview}개: 주황색 안내가 붙은 카드만 읽고, 맞으면 체크하세요. 나머지는 이미 체크돼 있어요. 다 됐으면 맨 아래 [확정하기].`
-      : '확인할 카드 0개: 모두 체크돼 있어요. 내 일이 아닌 카드만 체크를 풀고 맨 아래 [확정하기]를 누르세요.'));
+      : '따로 확인할 카드는 없어요. 내 일이 아닌 카드만 체크를 풀고 맨 아래 [확정하기]를 누르세요.'));
   }
   if (!state.tasks.length) root.append(h('p', { class: 'empty' }, 'AI가 내 할 일을 찾지 못했어요. "나"를 제대로 골랐는지 확인해 주세요.'));
   state.tasks.forEach((t, i) => root.append(taskCard(t, i, diff)));
@@ -325,7 +343,7 @@ function initRememberRecords() {
   if (saved != null) {
     field.value = saved;
     box.checked = true;
-    field.closest('details').open = true;
+    for (let d = field.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
   }
   field.addEventListener('input', () => { if (box.checked) store.saveRecords(field.value); });
   box.addEventListener('change', () => {
@@ -339,6 +357,7 @@ function selectTab(which) {
   for (const t of ['copy', 'auto']) {
     $(`tab-${t}`).setAttribute('aria-selected', String(t === which));
     $(`pane-${t}`).hidden = t !== which;
+    $(`tab-${t}`).hidden = t === which;
   }
 }
 
@@ -389,6 +408,13 @@ function init() {
     }
     handleAnswer($('answer').value, $('ai-name').value.trim());
   });
+  $('to-step2').addEventListener('click', () => {
+    const msg = !$('transcript').value.trim() ? '녹취록을 먼저 붙여넣어 주세요. 없으면 예시를 골라 보세요.'
+      : !$('me').value ? '"이 중 나는 누구인가요?"에서 나를 골라 주세요.' : '';
+    $('step1-msg').textContent = msg;
+    if (!msg) goStep(2);
+  });
+  document.querySelectorAll('.stepper button').forEach((b) => b.addEventListener('click', () => goStep(Number(b.dataset.go))));
   $('tab-copy').addEventListener('click', () => selectTab('copy'));
   $('tab-auto').addEventListener('click', () => selectTab('auto'));
   if (typeof initAuto === 'function') initAuto({ makePrompt, handleAnswer });

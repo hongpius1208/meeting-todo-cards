@@ -29,15 +29,34 @@
   header { padding: 32px 40px 6px; max-width: 1280px; margin: 0 auto; }
   header h1 { font-size: 1.55rem; margin: 0 0 6px; letter-spacing: -0.01em; font-weight: 700; }
   header p { margin: 2px 0 0; max-width: 70ch; }
-  .steps { font-weight: 700; color: var(--accent); }
-  .howto { margin: 0 0 4px; padding-left: 1.3em; font-size: 0.95rem; }
-  .howto li { margin: 2px 0; }
   .privacy { font-size: 0.86rem; color: var(--ink-soft); }
-  main { display: grid; grid-template-columns: minmax(320px, 430px) 1fr; gap: 36px; padding: 18px 40px 56px; max-width: 1280px; margin: 0 auto; align-items: start; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; gap: 8px; padding: 12px 16px 40px; } header { padding: 22px 16px 4px; } }
-  section.step { margin-bottom: 26px; }
-  section.step > h2, .results h2 { font-size: 1.08rem; font-weight: 700; margin: 0 0 12px; padding-bottom: 4px; border-bottom: 1.5px solid var(--rule); display: flex; gap: 10px; align-items: baseline; }
-  section.step > h2 .n { font-variant-numeric: tabular-nums; }
+  main { max-width: 760px; padding: 8px 24px 56px; margin: 0 auto; }
+  header { max-width: 760px; padding: 32px 24px 0; }
+  @media (max-width: 600px) { main { padding: 4px 16px 40px; } header { padding: 20px 16px 0; } }
+  .stepper { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px 0 6px; border-bottom: 1.5px solid var(--rule); }
+  .stepper button { border: none; background: none; padding: 8px 4px 10px; text-align: left; color: var(--ink-soft); font-size: 0.95rem; border-bottom: 4px solid transparent; margin-bottom: -1.5px; }
+  .stepper button:hover { background: none; color: var(--ink); }
+  .stepper button[aria-current=step] { color: var(--ink); font-weight: 700; border-bottom-color: var(--marker); }
+  .stepper .num { display: inline-block; width: 1.6em; height: 1.6em; line-height: 1.6em; text-align: center; border: 1.5px solid currentColor; border-radius: 50%; margin-right: 6px; font-size: 0.85em; }
+  .stepper [aria-current=step] .num { background: var(--accent); border-color: var(--accent); color: #fff; }
+  section.step { padding-top: 18px; }
+  section.step > h2, .results h2 { font-size: 1.3rem; font-weight: 700; margin: 0 0 6px; }
+  .lead { margin: 0 0 12px; color: var(--ink-soft); }
+  label.inline { display: inline; font-size: inherit; margin: 0; font-weight: 700; color: var(--accent); cursor: pointer; }
+  .example { width: auto; margin-bottom: 8px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #transcript { min-height: 220px; }
+  details.more { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
+  details.more details { margin-left: 2px; }
+  .next { margin-top: 20px; }
+  button.big { font-size: 1.02rem; padding: 10px 22px; }
+  ol.todo { margin: 8px 0 0; padding-left: 1.4em; }
+  ol.todo > li { margin-bottom: 18px; padding-left: 4px; }
+  ol.todo > li::marker { font-weight: 700; color: var(--accent); }
+  ol.todo p { margin: 0 0 8px; }
+  .links a { margin-right: 14px; color: var(--accent); font-weight: 700; }
+  .mode-switch { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 6px; }
+  .privacy { margin-top: 40px; }
   label { display: block; font-size: 0.9rem; font-weight: 700; margin: 12px 0 4px; }
   .hint { font-size: 0.9rem; color: var(--ink-soft); font-weight: 400; }
   textarea, input[type=text], input[type=password], input[type=date], select {
@@ -74,6 +93,7 @@
   /* 할 일 카드: 보고서의 표처럼 */
   .results h2 { margin-top: 26px; }
   .results h2:first-child { margin-top: 0; }
+  .results h2:not(:first-child) { font-size: 1.08rem; padding-bottom: 4px; border-bottom: 1.5px solid var(--rule); }
   .card { margin-bottom: 22px; }
   .card.approved .card-head { background: #e2efda; }
   .card-head { flex-wrap: wrap; display: flex; gap: 10px; align-items: center; background: var(--head); border: 1px solid var(--line); border-bottom: none; padding: 4px 10px; }
@@ -111,74 +131,86 @@
 <body>
 <header>
   <h1>미팅 할 일 카드</h1>
-  <p>미팅 녹취록에서 <strong>내 할 일만</strong> 골라 카드로 만들어 줍니다. 미팅에서 정하지 않은 건 노란색으로 남겨 둬요.</p>
-  <p class="steps">① 녹취록 넣고 나 고르기 → ② 프롬프트를 AI에 붙여넣고 답 가져오기 → ③ 카드 확인하고 확정하기</p>
-  <p class="privacy">이 파일은 내 컴퓨터에서만 돌아갑니다. 녹취록은 내가 고른 AI에만 보내지고, 결과는 이 브라우저에만 저장됩니다. 녹음 전에는 참석자 동의를 받아 주세요.</p>
+  <p>미팅 녹취록에서 <strong>내 할 일만</strong> 골라 카드로 만들어 줍니다.</p>
+  <nav class="stepper" aria-label="진행 단계">
+    <button data-go="1" aria-current="step"><span class="num">1</span>녹취록</button>
+    <button data-go="2"><span class="num">2</span>AI에게 묻기</button>
+    <button data-go="3"><span class="num">3</span>할 일 확인</button>
+  </nav>
 </header>
 <main>
-  <div class="inputs">
-    <section class="step" aria-labelledby="s1">
-      <h2 id="s1"><span class="n">①</span> 녹취록 넣기</h2>
-      <label for="example">예시로 해보기 <span class="hint">(내 녹취록이 없어도 됩니다)</span></label>
-      <select id="example"><option value="">직접 입력</option></select>
+  <section class="step" data-step="1" aria-labelledby="s1">
+    <h2 id="s1">미팅 녹취록을 붙여넣어 주세요</h2>
+    <p class="lead">클로바노트나 Zoom에서 받은 녹취록 글을 그대로 붙여넣으면 돼요. 없으면 <label for="example" class="inline">예시</label>로 해 보세요.</p>
+    <select id="example" class="example"><option value="">예시 고르기 (선택)</option></select>
+    <label for="transcript" class="sr">녹취록</label>
+    <textarea id="transcript" spellcheck="false" placeholder="예)&#10;김교수 00:03&#10;자 시작하죠. 승완 씨부터 해볼까요?"></textarea>
+    <label for="me">이 중 나는 누구인가요?</label>
+    <select id="me"><option value="">녹취록을 먼저 넣어 주세요</option></select>
+    <details class="more">
+      <summary>더 설정하기 (선택)</summary>
       <div class="row">
         <div><label for="m-title">미팅 이름</label><input id="m-title" type="text" placeholder="예) 12월 둘째 주 랩미팅"></div>
         <div><label for="m-date">날짜</label><input id="m-date" type="date"></div>
       </div>
-      <label for="transcript">녹취록 <span class="hint">클로바노트, Zoom 녹취록, "이름 [00:12] 발언", "이름: 발언" 형식</span></label>
-      <textarea id="transcript" spellcheck="false"></textarea>
-      <input id="file" type="file" accept=".txt,text/plain" aria-label="녹취록 .txt 파일 열기">
-      <label for="me">이 중 나는 누구인가요?</label>
-      <select id="me"><option value="">녹취록을 먼저 넣어 주세요</option></select>
+      <label for="file">녹취록 파일(.txt)로 넣기</label>
+      <input id="file" type="file" accept=".txt,text/plain">
       <details>
-        <summary>내 실험 기록과 대조하기 (선택)</summary>
-        <label for="records">Status 또는 BRIEF 붙여넣기 <span class="hint">미팅 내용과 기록이 다르면 보류하고 확인 질문을 만듭니다</span></label>
+        <summary>내 실험 기록과 대조하기</summary>
+        <label for="records">Status 또는 BRIEF 붙여넣기 <span class="hint">미팅 내용과 기록이 다르면 따로 모아 확인 질문을 만들어요</span></label>
         <textarea id="records" class="short" spellcheck="false"></textarea>
-        <label class="check"><input id="remember-records" type="checkbox"> 이 브라우저에 기록 기억하기 <span class="hint">다음에 열 때 다시 붙여넣지 않아도 돼요. 이 기기 안에만 저장되고, 끄면 지워집니다</span></label>
+        <label class="check"><input id="remember-records" type="checkbox"> 이 브라우저에 기록 기억하기 <span class="hint">끄면 지워져요</span></label>
       </details>
-      <details>
-        <summary>이름 가리기 <span class="hint">(기본으로 켜져 있어요)</span></summary>
-        <label class="check"><input id="mask" type="checkbox" checked> 보내기 전에 이름 가리기</label>
-        <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분, 같은 사람의 다른 호칭은 =로 묶기. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
-      </details>
-    </section>
+      <label class="check"><input id="mask" type="checkbox" checked> AI에 보내기 전에 이름 가리기</label>
+      <input id="mask-names" type="text" placeholder="더 가릴 이름 (쉼표로 구분. 예: 박지민=지민, 김교수)" aria-label="더 가릴 이름">
+    </details>
+    <p id="step1-msg" class="status" role="status"></p>
+    <div class="next"><button id="to-step2" class="primary big">다음: AI에게 묻기</button></div>
+  </section>
 
-    <section class="step" aria-labelledby="s2">
-      <h2 id="s2"><span class="n">②</span> AI에게 맡기기</h2>
-      <div class="tabs" role="tablist">
-        <button id="tab-copy" role="tab" aria-selected="true">복사 모드</button>
-        <button id="tab-auto" role="tab" aria-selected="false">자동 모드 (API 키)</button>
-      </div>
-      <div id="pane-copy">
-        <ol class="howto">
-          <li>[프롬프트 복사]를 누르세요.</li>
-          <li>평소 쓰는 AI(Claude, ChatGPT 등) 새 대화에 붙여넣어 보내세요.</li>
-          <li>AI 답 전체를 복사해 아래 칸에 붙여넣고 [답 확인하기].</li>
-        </ol>
-        <div class="actions"><button id="copy-prompt" class="primary">프롬프트 복사</button></div>
-        <div id="copy-status" class="status" role="status"></div>
-        <textarea id="prompt-fallback" class="short" readonly hidden aria-label="직접 복사할 프롬프트"></textarea>
-        <label for="ai-name">사용한 AI</label>
-        <input id="ai-name" type="text" placeholder="예) Claude, ChatGPT" value="">
-        <label for="answer">AI 답 붙여넣기</label>
-        <textarea id="answer" class="short" spellcheck="false"></textarea>
-        <div class="actions"><button id="check-answer" class="primary">답 확인하기</button></div>
-      </div>
-      <div id="pane-auto" hidden>
-        <p class="hint">내 Anthropic API 키로 Claude에 직접 보냅니다. 키는 이 창을 닫으면 지워집니다.</p>
-        <label for="api-key">API 키</label>
-        <input id="api-key" type="password" autocomplete="off">
-        <label class="check"><input id="save-key" type="checkbox"> 이 컴퓨터에 키 저장</label>
-        <div class="actions"><button id="run-auto" class="primary">분석하기</button></div>
-        <div id="auto-status" class="status" role="status"></div>
-      </div>
+  <section class="step" data-step="2" aria-labelledby="s2" hidden>
+    <h2 id="s2">AI에게 물어보세요</h2>
+    <div id="pane-copy">
+      <ol class="todo">
+        <li>
+          <p>아래 버튼으로 질문(프롬프트)을 복사하세요.</p>
+          <button id="copy-prompt" class="primary">프롬프트 복사</button>
+          <div id="copy-status" class="status" role="status"></div>
+          <textarea id="prompt-fallback" class="short" readonly hidden aria-label="직접 복사할 프롬프트"></textarea>
+        </li>
+        <li>
+          <p>평소 쓰는 AI의 <strong>새 대화</strong>에 붙여넣고 보내세요.</p>
+          <p class="links"><a href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기</a> <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기</a></p>
+        </li>
+        <li>
+          <p>AI 답을 <strong>전부</strong> 복사해 여기에 붙여넣으세요.</p>
+          <label for="answer" class="sr">AI 답</label>
+          <textarea id="answer" class="short" spellcheck="false" placeholder="AI 답 붙여넣기"></textarea>
+          <label for="ai-name">사용한 AI <span class="hint">(선택)</span></label>
+          <input id="ai-name" type="text" placeholder="예) Claude, ChatGPT" value="">
+        </li>
+      </ol>
       <ul id="errors" class="issues" aria-live="polite"></ul>
-    </section>
-  </div>
+      <div class="next"><button id="check-answer" class="primary big">할 일 카드 만들기</button></div>
+    </div>
+    <div id="pane-auto" hidden>
+      <p class="lead">내 Anthropic API 키로 Claude에 바로 보냅니다. 키는 이 창을 닫으면 지워져요.</p>
+      <label for="api-key">API 키</label>
+      <input id="api-key" type="password" autocomplete="off">
+      <label class="check"><input id="save-key" type="checkbox"> 이 컴퓨터에 키 저장</label>
+      <div class="next"><button id="run-auto" class="primary big">할 일 카드 만들기</button></div>
+      <div id="auto-status" class="status" role="status"></div>
+    </div>
+    <p class="mode-switch">
+      <button id="tab-copy" class="link" aria-selected="true" hidden>복사해서 묻기로 돌아가기</button>
+      <button id="tab-auto" class="link" aria-selected="false">API 키가 있으면 복사 없이 바로 묻기</button>
+    </p>
+  </section>
 
-  <div class="results" id="results">
+  <section class="step results" data-step="3" id="results" aria-label="할 일 확인" hidden>
     <p class="empty">녹취록을 넣고 AI 답을 확인하면 여기에 내 할 일 카드가 나옵니다.</p>
-  </div>
+  </section>
+  <p class="privacy">이 파일은 내 컴퓨터에서만 돌아갑니다. 녹취록은 내가 고른 AI에만 보내지고, 결과는 이 브라우저에만 저장됩니다. 녹음 전에는 참석자 동의를 받아 주세요.</p>
 </main>
 /*__APP__*/
 </body>

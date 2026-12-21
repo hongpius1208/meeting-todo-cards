@@ -57,6 +57,8 @@ await evaluate(`
   const orig = URL.createObjectURL; URL.createObjectURL = (b) => { window.__blobs.push(b); return orig(b); };
   localStorage.clear(); true`);
 
+// 13. 한 번에 한 단계만 (1차 테스터 3, 재검토: 직관적이어야 함)
+const stepsAtStart = await evaluate(`[...document.querySelectorAll('section.step')].filter(e => !e.hidden && e.offsetParent).map(e => e.dataset.step).join()`);
 // 1. M2 불러오기
 await evaluate(`const s = document.getElementById('example'); s.value = 'M2'; s.dispatchEvent(new Event('change')); true`);
 const speakers = await evaluate(`[...document.querySelectorAll('#me option')].map(o => o.value)`);
@@ -76,6 +78,7 @@ await sleep(200);
 const cards = await evaluate(`document.querySelectorAll('.card').length`);
 const undecided = await evaluate(`[...document.querySelectorAll('.fields .undecided')].map(i => i.getAttribute('aria-label'))`);
 check('3. 정상 답 → 카드 표시, 빈 칸 정해지지 않음', cards === 2 && undecided.length === 1, `카드 ${cards}, 노란 칸 ${undecided.join(', ')}`);
+const stepsAfterCards = await evaluate(`[...document.querySelectorAll('section.step')].filter(e => !e.hidden && e.offsetParent).map(e => e.dataset.step).join()`);
 await shot('3-cards.png');
 
 // 12. 읽기 쉬운 카드 (1차 테스터 3: 어렵고 가독성이 없음): 해당 없음 줄은 숨기고, 근거는 접고, 쉬운 말
@@ -85,7 +88,7 @@ const easy = await evaluate(`({
   toggle: document.querySelector('.card .show-na')?.textContent || '',
   evClosed: [...document.querySelectorAll('.card details.evidence-box')].every(d => !d.open) && document.querySelectorAll('.card details.evidence-box').length === 2,
   heads: [...document.querySelectorAll('.results h2')].map(e => e.textContent).join(' / '),
-  hint: document.querySelector('.card-foot .hint')?.textContent || '',
+  hint: document.querySelector('#review-summary')?.textContent || '',
 })`);
 await evaluate(`document.querySelector('.card .show-na')?.click(); true`);
 const naShown = await evaluate(`[...document.querySelectorAll('.fields textarea.na')].filter(e => e.offsetParent).length`);
@@ -102,6 +105,8 @@ check('9. 경고 카드만 체크 비움 + 제안 기한', pre.checked.join() ==
 await evaluate(`document.getElementById('answer').value = '그냥 문장입니다'; document.getElementById('check-answer').click(); true`);
 await sleep(100);
 const errText = await evaluate(`document.getElementById('errors').innerText`);
+const stepsAfterBad = await evaluate(`[...document.querySelectorAll('section.step')].filter(e => !e.hidden && e.offsetParent).map(e => e.dataset.step).join()`);
+check('13. 한 단계씩: 처음 ①, 카드 나오면 ③, 답이 틀리면 ②에 머묾', stepsAtStart === '1' && stepsAfterCards === '3' && stepsAfterBad === '2', `${stepsAtStart} / ${stepsAfterCards} / ${stepsAfterBad}`);
 check('4. 엉터리 답 → 오류 표시', /JSON을 읽지 못했어요/.test(errText), errText.slice(0, 40));
 
 // 5. 승인 → 재생성 → 승인본 유지, 배지
